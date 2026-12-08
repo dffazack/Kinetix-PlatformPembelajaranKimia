@@ -3,14 +3,52 @@
 import React, { useState } from 'react';
 import { useData } from '@/context/DataContext';
 import { StudentResult } from '@/lib/types';
-import { Download, Search, Filter, Eye, Award, CheckCircle2, XCircle, FileSpreadsheet, X, TrendingUp, Brain, PenLine, MessageSquare } from 'lucide-react';
+import { Download, Search, Filter, Eye, Award, CheckCircle2, XCircle, FileSpreadsheet, X, TrendingUp, Brain, PenLine, MessageSquare, Save } from 'lucide-react';
 
 export default function GradeRecapTable() {
-  const { results, lessons } = useData();
+  const { results, lessons, submitTeacherGrade } = useData();
 
   const [selectedKb, setSelectedKb] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [viewingResult, setViewingResult] = useState<StudentResult | null>(null);
+  const [teacherScoreInput, setTeacherScoreInput] = useState<string>('');
+  const [teacherFeedbackInput, setTeacherFeedbackInput] = useState<string>('');
+  const [isSavingGrade, setIsSavingGrade] = useState<boolean>(false);
+  const [gradeSavedMsg, setGradeSavedMsg] = useState<string>('');
+
+  const openResultModal = (item: StudentResult) => {
+    setViewingResult(item);
+    setTeacherScoreInput(item.teacherScore !== undefined ? String(item.teacherScore) : '');
+    setTeacherFeedbackInput(item.teacherFeedback || '');
+    setGradeSavedMsg('');
+  };
+
+  const handleSaveTeacherGrade = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!viewingResult) return;
+    setIsSavingGrade(true);
+    setGradeSavedMsg('');
+    const parsedScore = teacherScoreInput.trim() === '' ? null : Number(teacherScoreInput);
+    await submitTeacherGrade(
+      viewingResult.studentId,
+      viewingResult.studentName,
+      viewingResult.studentEmail,
+      viewingResult.lessonId,
+      parsedScore,
+      teacherFeedbackInput
+    );
+    setViewingResult((prev) =>
+      prev
+        ? {
+            ...prev,
+            teacherScore: parsedScore === null || Number.isNaN(parsedScore) ? undefined : parsedScore,
+            teacherFeedback: teacherFeedbackInput.trim() || undefined,
+          }
+        : null
+    );
+    setIsSavingGrade(false);
+    setGradeSavedMsg('Nilai & catatan guru berhasil disimpan.');
+  };
 
   // Filter results
   const filtered = results.filter((r) => {
@@ -42,7 +80,7 @@ export default function GradeRecapTable() {
 
   // Export to CSV
   const handleExportCSV = () => {
-    const headers = ['Nama Siswa', 'Email', 'Modul (Pertemuan)', 'Skor Pre-Test', 'Skor Post-Test', 'N-Gain', 'Refleksi Terisi', 'Tanggal'];
+    const headers = ['Nama Siswa', 'Email', 'Modul (Pertemuan)', 'Skor Pre-Test', 'Skor Post-Test', 'N-Gain', 'Nilai Guru', 'Catatan Guru', 'Refleksi Terisi', 'Tanggal'];
     const rows = filtered.map((r) => {
       const lesson = lessons.find((l) => l.id === r.lessonId);
       const hasReflection = r.reflectionAnswers && Object.keys(r.reflectionAnswers).length > 0 ? 'Ya' : 'Belum';
@@ -53,6 +91,8 @@ export default function GradeRecapTable() {
         r.preTestScore ?? 0,
         r.postTestScore ?? r.score,
         r.nGain ?? 0,
+        r.teacherScore ?? '',
+        `"${(r.teacherFeedback || '').replace(/"/g, '""')}"`,
         `"${hasReflection}"`,
         `"${new Date(r.completedAt).toLocaleString('id-ID')}"`,
       ];
@@ -155,6 +195,7 @@ export default function GradeRecapTable() {
               <th className="p-3 text-center">Pre-Test</th>
               <th className="p-3 text-center">Post-Test</th>
               <th className="p-3 text-center">N-Gain</th>
+              <th className="p-3 text-center">Nilai Guru</th>
               <th className="p-3 text-center">Jurnal Refleksi</th>
               <th className="p-3 text-center">Essay</th>
               <th className="p-3">Waktu Selesai</th>
@@ -164,7 +205,7 @@ export default function GradeRecapTable() {
           <tbody className="divide-y divide-charcoal-200">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={9} className="p-8 text-center text-charcoal-500 font-mono text-xs">
+                <td colSpan={10} className="p-8 text-center text-charcoal-500 font-mono text-xs">
                   Belum ada data evaluasi yang sesuai dengan filter atau pencarian.
                 </td>
               </tr>
@@ -211,6 +252,16 @@ export default function GradeRecapTable() {
                       </span>
                     </td>
 
+                    <td className="p-3 text-center font-mono font-bold">
+                      {item.teacherScore !== undefined ? (
+                        <span className="bg-[#C9B5E0] text-[#00105B] border border-[#00105B] px-2 py-0.5">
+                          {item.teacherScore}
+                        </span>
+                      ) : (
+                        <span className="text-charcoal-400">—</span>
+                      )}
+                    </td>
+
                     <td className="p-3 text-center font-mono text-xs">
                       {hasReflect ? (
                         <span className="text-emerald-700 font-bold bg-emerald-50 border border-emerald-500 px-2 py-0.5 inline-flex items-center gap-1">
@@ -243,11 +294,11 @@ export default function GradeRecapTable() {
                     <td className="p-3 text-center">
                       <button
                         type="button"
-                        onClick={() => setViewingResult(item)}
+                        onClick={() => openResultModal(item)}
                         className="bg-cream border-2 border-charcoal-900 hover:bg-teal hover:text-white px-2.5 py-1 text-xs font-mono font-bold transition-colors inline-flex items-center gap-1"
                       >
                         <Eye className="w-3.5 h-3.5" />
-                        <span>Lihat</span>
+                        <span>Nilai / Lihat</span>
                       </button>
                     </td>
                   </tr>
@@ -358,6 +409,72 @@ export default function GradeRecapTable() {
                 </p>
               )}
             </div>
+
+            {/* Teacher Manual Grading & Feedback Form */}
+            <form onSubmit={handleSaveTeacherGrade} className="bg-cream border-2 border-teal-dark p-4 space-y-3">
+              <div className="flex items-center justify-between border-b border-charcoal-300 pb-1.5">
+                <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-charcoal-900">
+                  <Award className="w-4 h-4 text-teal" />
+                  <span>Penilaian &amp; Catatan Guru (Esai / Aktivitas KB)</span>
+                </div>
+                {viewingResult.teacherScore !== undefined && (
+                  <span className="font-mono text-[11px] font-bold bg-[#C9B5E0] text-[#00105B] border border-[#00105B] px-2 py-0.5">
+                    Tersimpan: {viewingResult.teacherScore}/100
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+                <div className="space-y-1">
+                  <label className="block font-mono text-[11px] font-bold text-charcoal-800 uppercase">
+                    Nilai Guru (0 - 100)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.5"
+                    placeholder="Misal: 88"
+                    value={teacherScoreInput}
+                    onChange={(e) => setTeacherScoreInput(e.target.value)}
+                    className="w-full bg-cream-card border-2 border-charcoal-900 px-3 py-2 font-mono text-sm font-bold text-charcoal-900 focus:outline-none focus:border-teal"
+                  />
+                </div>
+
+                <div className="sm:col-span-2 space-y-1">
+                  <label className="block font-mono text-[11px] font-bold text-charcoal-800 uppercase">
+                    Catatan / Feedback untuk Siswa
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="Tuliskan apresiasi atau arahan perbaikan untuk siswa pada KB ini..."
+                    value={teacherFeedbackInput}
+                    onChange={(e) => setTeacherFeedbackInput(e.target.value)}
+                    className="w-full bg-cream-card border-2 border-charcoal-900 px-3 py-2 text-xs font-sans text-charcoal-900 focus:outline-none focus:border-teal"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                {gradeSavedMsg ? (
+                  <span className="font-mono text-xs font-bold text-emerald-700 flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> {gradeSavedMsg}
+                  </span>
+                ) : (
+                  <span className="font-mono text-[11px] text-charcoal-500">
+                    Nilai &amp; catatan akan langsung tampil di halaman Nilai Siswa (`/student/grades`).
+                  </span>
+                )}
+                <button
+                  type="submit"
+                  disabled={isSavingGrade}
+                  className="kinetix-btn-primary text-xs py-2 px-4 disabled:opacity-60"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  {isSavingGrade ? 'Menyimpan...' : 'Simpan Penilaian'}
+                </button>
+              </div>
+            </form>
 
             <div className="pt-2 flex justify-end">
               <button

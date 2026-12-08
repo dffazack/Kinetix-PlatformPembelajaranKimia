@@ -38,6 +38,8 @@ export async function GET(request: Request) {
       postTestScore: r.postTestScore ?? 0,
       nGain: r.nGain ?? 0,
       score: r.score ?? 0,
+      teacherScore: r.teacherScore ?? undefined,
+      teacherFeedback: r.teacherFeedback || undefined,
       preAnswers: r.preAnswers ? JSON.parse(r.preAnswers) : {},
       postAnswers: r.postAnswers ? JSON.parse(r.postAnswers) : {},
       reflectionAnswers: r.reflectionAnswers ? JSON.parse(r.reflectionAnswers) : {},
@@ -64,11 +66,13 @@ export async function POST(request: Request) {
     const {
       studentId,
       lessonId,
-      action, // 'SUBMIT_PRE_TEST' | 'COMPLETE_ORIENTATION' | 'COMPLETE_SIMULATION' | 'SUBMIT_POST_TEST' | 'SUBMIT_REFLECTION' | 'SUBMIT_PARAGRAPH_ANSWER'
+      action, // 'SUBMIT_PRE_TEST' | 'COMPLETE_ORIENTATION' | 'COMPLETE_SIMULATION' | 'SUBMIT_POST_TEST' | 'SUBMIT_REFLECTION' | 'SUBMIT_PARAGRAPH_ANSWER' | 'TEACHER_GRADE'
       answers,
       reflectionAnswers,
       blockId,
       answerText,
+      teacherScore,
+      teacherFeedback,
     } = body;
 
     if (!studentId || !lessonId) {
@@ -101,6 +105,8 @@ export async function POST(request: Request) {
     let preScore = existing?.preTestScore ?? 0;
     let postScore = existing?.postTestScore ?? 0;
     let nGain = existing?.nGain ?? 0;
+    let teacherScoreVal: number | null = existing?.teacherScore ?? null;
+    let teacherFeedbackVal: string | null = existing?.teacherFeedback ?? null;
     let preAnswersMap = existing?.preAnswers ? JSON.parse(existing.preAnswers) : {};
     let postAnswersMap = existing?.postAnswers ? JSON.parse(existing.postAnswers) : {};
     let reflectionMap = existing?.reflectionAnswers ? JSON.parse(existing.reflectionAnswers) : {};
@@ -157,11 +163,24 @@ export async function POST(request: Request) {
       if (blockId) {
         paragraphMap = { ...paragraphMap, [blockId]: answerText || '' };
       }
+    } else if (action === 'TEACHER_GRADE') {
+      if (teacherScore === null || teacherScore === undefined || teacherScore === '') {
+        teacherScoreVal = null;
+      } else {
+        const parsed = Number(teacherScore);
+        if (!Number.isNaN(parsed)) {
+          teacherScoreVal = Math.max(0, Math.min(100, Math.round(parsed * 100) / 100));
+        }
+      }
+      teacherFeedbackVal =
+        typeof teacherFeedback === 'string' && teacherFeedback.trim().length > 0
+          ? teacherFeedback.trim()
+          : null;
     }
 
-    // Feedback based on postScore or preScore
-    let feedback = 'Pemahaman awal tercatat.';
-    if (stages.includes('POST_TEST')) {
+    // Feedback otomatis sistem hanya diperbarui saat POST_TEST (atau inisialisasi awal)
+    let feedback = existing?.feedback || 'Pemahaman awal tercatat.';
+    if (action === 'SUBMIT_POST_TEST') {
       if (postScore >= 90) feedback = 'Pemahaman Konseptual Sangat Mendalam (Mastery)!';
       else if (postScore >= 75) feedback = 'Tuntas Kriteria Ketuntasan Minimal (KKM).';
       else feedback = 'Perlu penguatan ulang pada level submikroskopik.';
@@ -176,6 +195,8 @@ export async function POST(request: Request) {
         postTestScore: postScore,
         nGain: nGain,
         score: postScore,
+        teacherScore: teacherScoreVal,
+        teacherFeedback: teacherFeedbackVal,
         preAnswers: JSON.stringify(preAnswersMap),
         postAnswers: JSON.stringify(postAnswersMap),
         reflectionAnswers: JSON.stringify(reflectionMap),
@@ -191,6 +212,8 @@ export async function POST(request: Request) {
         postTestScore: postScore,
         nGain: nGain,
         score: postScore,
+        teacherScore: teacherScoreVal,
+        teacherFeedback: teacherFeedbackVal,
         preAnswers: JSON.stringify(preAnswersMap),
         postAnswers: JSON.stringify(postAnswersMap),
         reflectionAnswers: JSON.stringify(reflectionMap),
@@ -206,6 +229,8 @@ export async function POST(request: Request) {
         ...saved,
         studentName: user.name,
         studentEmail: user.email,
+        teacherScore: saved.teacherScore ?? undefined,
+        teacherFeedback: saved.teacherFeedback || undefined,
         preAnswers: preAnswersMap,
         postAnswers: postAnswersMap,
         reflectionAnswers: reflectionMap,

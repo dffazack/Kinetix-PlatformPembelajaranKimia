@@ -1,125 +1,76 @@
 'use client';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
+import React from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useData } from '@/context/DataContext';
 import GradeRecapTable from '@/components/teacher/GradeRecapTable';
-import DynamicContentEditor from '@/components/teacher/DynamicContentEditor';
-import { Shield, FileSpreadsheet, Edit3, Plus, BookOpen, Users, Award, RotateCcw, AlertTriangle } from 'lucide-react';
-import { Lesson } from '@/lib/types';
+import { Shield, FileSpreadsheet, RotateCcw } from 'lucide-react';
+import guruImg from '@/components/picture/guru.png'
 
 export default function TeacherDashboardPage() {
   const { user } = useAuth();
-  const { lessons, results, resetToDefault } = useData();
-
-  const [activeTab, setActiveTab] = useState<'recap' | 'crud'>('recap');
-  const [selectedLessonId, setSelectedLessonId] = useState<string>(lessons[0]?.id || 'kb-1');
-
-  const selectedLesson = lessons.find(l => l.id === selectedLessonId) || lessons[0];
+  const { resetToDefault } = useData();
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-w-[1200px] mx-auto pb-12 text-[#00105B]">
       {/* Teacher Welcome Header */}
-      <div className="bg-cream-card border-3 border-teal-dark p-6 sm:p-8 kinetix-shadow">
+      <div className="bg-[#FCF9EC] border-[1.5px] border-[#00105B] p-6 sm:p-8 shadow-[5px_5px_0px_#00105B]">
         <div className="flex flex-wrap items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 bg-pink text-charcoal-900 border-2 border-charcoal-900 flex items-center justify-center text-3xl font-bold shadow-brutal-dark">
-              👩‍🏫
+            <div className="w-16 h-16 bg-[#C9B5E0] border-[1.5px] border-[#00105B] flex items-center justify-center overflow-hidden shadow-[3px_3px_0px_#00105B]">
+              <img
+                src={guruImg.src}
+                alt="Foto Guru"
+                className="w-full h-full object-cover"
+              />
             </div>
             <div>
-              <div className="inline-flex items-center gap-1.5 bg-teal text-white px-2 py-0.5 text-xs font-mono font-bold uppercase tracking-wider mb-1">
-                <Shield className="w-3.5 h-3.5 text-pink" />
+              <div className="inline-flex items-center gap-1.5 bg-[#00105B] text-[#FCF9EC] px-2.5 py-0.5 text-xs font-mono font-bold uppercase tracking-wider mb-1.5">
+                <Shield className="w-3.5 h-3.5 text-[#C9B5E0]" />
                 Panel Kendali Pendidik (Teacher Dashboard)
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-charcoal-900">
-                {user?.role === 'TEACHER' ? user.name : 'Dra. Siti Rahmawati, M.Pd.'}
+              <h1 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-[#00105B]">
+                {user?.role === 'TEACHER' ? user.name : 'Friska Farah Faridah'}
               </h1>
-              <p className="text-xs font-mono text-charcoal-600">
-                Guru Pengampu Kimia • SMA Negeri 1 Sains Kimia
+              <p className="text-xs font-mono text-[#00105B]/75">
+                Guru Pengampu Kimia
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => {
-                if (confirm('Kembalikan seluruh modul dan data demo siswa ke pengaturan default bawaan pabrik?')) {
+                if (
+                  confirm(
+                    'Kembalikan seluruh modul dan data demo siswa ke pengaturan default bawaan pabrik?'
+                  )
+                ) {
                   resetToDefault();
                 }
               }}
-              className="kinetix-btn-secondary text-xs py-2 px-3 flex items-center gap-1.5"
+              className="bg-[#FCF9EC] hover:bg-[#C9B5E0] text-[#00105B] border-[1.5px] border-[#00105B] text-xs font-mono font-bold py-2 px-3.5 flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Reset data demo"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5 text-[#6061B6]" />
               Reset Data Demo
             </button>
           </div>
         </div>
       </div>
 
-      {/* Main Tabs Navigation */}
-      <div className="flex border-b-3 border-teal-dark">
-        <button
-          onClick={() => setActiveTab('recap')}
-          className={`px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider border-2 border-b-0 transition-all flex items-center gap-2 ${
-            activeTab === 'recap'
-              ? 'bg-cream-card text-charcoal-900 border-teal-dark -mb-[3px] z-10 shadow-brutal-teal-sm'
-              : 'bg-cream text-charcoal-600 border-transparent hover:text-teal-dark'
-          }`}
-        >
-          <FileSpreadsheet className="w-4 h-4 text-teal" />
-          1. Monitoring & Rekap Nilai Siswa
-        </button>
-
-        <button
-          onClick={() => setActiveTab('crud')}
-          className={`px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider border-2 border-b-0 transition-all flex items-center gap-2 ${
-            activeTab === 'crud'
-              ? 'bg-cream-card text-charcoal-900 border-teal-dark -mb-[3px] z-10 shadow-brutal-teal-sm'
-              : 'bg-cream text-charcoal-600 border-transparent hover:text-teal-dark'
-          }`}
-        >
-          <Edit3 className="w-4 h-4 text-pink-hover" />
-          2. Manajemen Modul & Editor Dinamis (CRUD KB)
-        </button>
-      </div>
-
-      {/* Tab 1: Grade Recap and Monitoring */}
-      {activeTab === 'recap' && <GradeRecapTable />}
-
-      {/* Tab 2: Module Management & Dynamic Content Editor */}
-      {activeTab === 'crud' && (
-        <div className="space-y-6">
-          {/* Module Selector */}
-          <div className="bg-cream-card border-2 border-teal-dark p-4 flex flex-wrap items-center justify-between gap-4 kinetix-shadow-sm">
-            <div className="flex items-center gap-2 font-mono text-xs">
-              <span className="font-bold text-charcoal-800 uppercase">Pilih Modul yang Diedit:</span>
-              <select
-                value={selectedLessonId}
-                onChange={e => setSelectedLessonId(e.target.value)}
-                className="bg-cream border-2 border-teal px-3 py-1.5 font-mono text-xs font-bold text-teal-deep focus:outline-none"
-              >
-                {lessons.map(l => (
-                  <option key={l.id} value={l.id}>
-                    KB {l.orderNumber}: {l.title.replace(/^KB \d+: /, '')}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <Link
-              href={`/modules/${selectedLesson?.id}`}
-              className="kinetix-btn-secondary text-xs py-1.5 px-3 flex items-center gap-1.5"
-            >
-              <BookOpen className="w-3.5 h-3.5 text-teal" />
-              Pratinjau Tampilan Siswa
-            </Link>
-          </div>
-
-          {selectedLesson && <DynamicContentEditor lesson={selectedLesson} />}
+      {/* Section Header: Monitoring & Rekap Nilai Siswa */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 pb-3 border-b-[1.5px] border-[#00105B]">
+          <FileSpreadsheet className="w-5 h-5 text-[#6061B6]" />
+          <h2 className="font-mono text-sm sm:text-base font-extrabold uppercase tracking-wider text-[#00105B]">
+            Monitoring &amp; Rekap Nilai Siswa
+          </h2>
         </div>
-      )}
+
+        <GradeRecapTable />
+      </div>
     </div>
   );
 }

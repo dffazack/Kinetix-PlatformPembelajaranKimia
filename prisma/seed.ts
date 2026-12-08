@@ -1,5 +1,10 @@
 import { PrismaClient } from '@prisma/client';
-import { PBL_LESSONS, PBL_QUESTIONS, SEED_USERS, INITIAL_STUDENT_RESULTS } from '../src/lib/data/pblCurriculumData';
+import {
+  PBL_LESSONS,
+  PBL_QUESTIONS,
+  SEED_USERS,
+  INITIAL_STUDENT_RESULTS,
+} from '../src/lib/data/pblCurriculumData';
 
 const prisma = new PrismaClient();
 
@@ -31,7 +36,7 @@ async function main() {
   }
   console.log(`✅ Seeded ${SEED_USERS.length} users (Teacher & Students).`);
 
-  // 3. Seed Lessons & Experiments
+  // 3. Seed Lessons (KB 1-5 + Asesmen Sumatif) & Experiments
   for (const lesson of PBL_LESSONS) {
     await prisma.lesson.create({
       data: {
@@ -46,30 +51,32 @@ async function main() {
         objectives: JSON.stringify(lesson.objectives),
         pblProblem: lesson.pblProblem || null,
         content: JSON.stringify(lesson.contentBlocks),
-        hasSimulation: true,
+        tabs: lesson.tabs ? JSON.stringify(lesson.tabs) : null,
+        hasSimulation: lesson.hasSimulation !== false,
         simulationType: lesson.simulationType,
         reflectionPrompts: JSON.stringify(lesson.reflectionPrompts || []),
       },
     });
 
-    // Create corresponding experiment entity
-    await prisma.experiment.create({
-      data: {
-        id: `exp-${lesson.id}`,
-        lessonId: lesson.id,
-        type: lesson.simulationType,
-        title: `Simulasi Laboratorium Virtual: ${lesson.title}`,
-        description: `Laboratorium simulasi interaktif untuk ${lesson.subtitle}`,
-        parameters: JSON.stringify({
-          simulationType: lesson.simulationType,
-          videoUrl: lesson.videoUrl,
-        }),
-      },
-    });
+    if (lesson.hasSimulation !== false) {
+      await prisma.experiment.create({
+        data: {
+          id: `exp-${lesson.id}`,
+          lessonId: lesson.id,
+          type: lesson.simulationType,
+          title: `Simulasi Laboratorium Virtual: ${lesson.title}`,
+          description: `Laboratorium simulasi interaktif untuk ${lesson.subtitle}`,
+          parameters: JSON.stringify({
+            simulationType: lesson.simulationType,
+            videoUrl: lesson.videoUrl,
+          }),
+        },
+      });
+    }
   }
-  console.log(`✅ Seeded ${PBL_LESSONS.length} PBL Lessons (Pertemuan 1 - 5) & Experiments.`);
+  console.log(`✅ Seeded ${PBL_LESSONS.length} Modules (KB 1-5 + Asesmen Sumatif) with 9-Tab Flow.`);
 
-  // 4. Seed Pre-test and Post-test Questions
+  // 4. Seed Pre-test (Diagnostik) & Post-test (Formatif + Sumatif) Questions
   for (const q of PBL_QUESTIONS) {
     await prisma.question.create({
       data: {
@@ -86,9 +93,9 @@ async function main() {
       },
     });
   }
-  console.log(`✅ Seeded ${PBL_QUESTIONS.length} Questions (Pre-test diagnostik & Post-test HOTS).`);
+  console.log(`✅ Seeded ${PBL_QUESTIONS.length} Questions (25 Diagnostik, 25 Formatif, 45 Sumatif).`);
 
-  // 5. Seed Initial Student Results (Demonstrating N-Gain & Metacognitive Reflections)
+  // 5. Seed Initial Student Results
   for (const res of INITIAL_STUDENT_RESULTS) {
     await prisma.studentResult.create({
       data: {
@@ -110,7 +117,7 @@ async function main() {
       },
     });
   }
-  console.log(`✅ Seeded ${INITIAL_STUDENT_RESULTS.length} Student Results with N-Gain & Reflections.`);
+  console.log(`✅ Seeded ${INITIAL_STUDENT_RESULTS.length} Student Results.`);
 
   console.log('🎉 Database seeding complete!');
 }

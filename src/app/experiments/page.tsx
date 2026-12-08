@@ -63,6 +63,40 @@ export default function ExperimentsPage() {
           <span className="kinetix-formula-tag">v₂ = v₁ · 2^((T₂ - T₁)/10)</span>
           <span className="kinetix-formula-tag">Ea (Katalis) &lt; Ea</span>
         </div>
+
+        {/* Chemical Reaction Context Panel */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-charcoal-300 mt-2">
+          <div className="bg-cream border-2 border-teal-dark p-3 space-y-1">
+            <div className="font-mono text-[10px] font-bold uppercase text-teal-dark">Reaksi Utama Lab</div>
+            <div className="font-mono text-xs font-bold text-charcoal-900">CaCO₃ + 2HCl →</div>
+            <div className="font-mono text-xs text-charcoal-700">CaCl₂ + H₂O + CO₂↑</div>
+            <div className="text-[10px] font-sans text-charcoal-500">Laju: diukur via volume CO₂</div>
+          </div>
+          <div className="bg-cream border-2 border-pink p-3 space-y-1">
+            <div className="font-mono text-[10px] font-bold uppercase text-pink-hover">Variabel Bebas</div>
+            <div className="space-y-0.5 text-[10px] font-mono text-charcoal-800">
+              <div>🌡️ Suhu: 25°C — 90°C</div>
+              <div>⚗️ [HCl]: 0.5 — 2.5 M</div>
+              <div>📐 Luas Permukaan CaCO₃</div>
+              <div>⚡ Katalis: MnO₂ (on/off)</div>
+            </div>
+          </div>
+          <div className="bg-cream border-2 border-charcoal-900 p-3 space-y-1">
+            <div className="font-mono text-[10px] font-bold uppercase text-charcoal-700">Rumus Laju</div>
+            <div className="font-mono text-xs font-extrabold text-charcoal-900">v = k[HCl]ⁿ</div>
+            <div className="font-mono text-[10px] text-charcoal-600">k = A·e^(-Ea/RT)</div>
+            <div className="text-[10px] font-sans text-charcoal-500">Arrhenius: T↑ → k↑ → v↑</div>
+          </div>
+          <div className="bg-teal-deep border-2 border-teal text-cream p-3 space-y-1">
+            <div className="font-mono text-[10px] font-bold uppercase text-teal-light">Satuan Pengukuran</div>
+            <div className="space-y-0.5 text-[10px] font-mono">
+              <div>v = M·s⁻¹ (molar/detik)</div>
+              <div>t = detik (stopwatch)</div>
+              <div>Ea = kJ/mol</div>
+              <div>T = Kelvin (K)</div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <Suspense fallback={<div className="p-8 font-mono text-center">Memuat modul laboratorium interaktif...</div>}>

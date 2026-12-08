@@ -25,6 +25,7 @@ export async function GET() {
       hasSimulation: l.hasSimulation,
       reflectionPrompts: l.reflectionPrompts ? JSON.parse(l.reflectionPrompts) : [],
       contentBlocks: l.content ? JSON.parse(l.content) : [],
+      tabs: l.tabs ? JSON.parse(l.tabs) : undefined,
     }));
 
     return NextResponse.json({ success: true, lessons });
@@ -49,11 +50,13 @@ export async function POST(request: Request) {
         description: body.description,
         duration: body.duration,
         videoUrl: body.videoUrl || null,
-        objectives: JSON.stringify(body.objectives),
+        objectives: JSON.stringify(body.objectives || []),
         pblProblem: body.pblProblem || null,
+        hasSimulation: body.hasSimulation ?? true,
         simulationType: body.simulationType,
         reflectionPrompts: JSON.stringify(body.reflectionPrompts || []),
-        content: JSON.stringify(body.contentBlocks),
+        content: JSON.stringify(body.contentBlocks || []),
+        tabs: body.tabs ? JSON.stringify(body.tabs) : null,
       },
       create: {
         id: body.id,
@@ -64,11 +67,13 @@ export async function POST(request: Request) {
         description: body.description,
         duration: body.duration,
         videoUrl: body.videoUrl || null,
-        objectives: JSON.stringify(body.objectives),
+        objectives: JSON.stringify(body.objectives || []),
         pblProblem: body.pblProblem || null,
+        hasSimulation: body.hasSimulation ?? true,
         simulationType: body.simulationType,
         reflectionPrompts: JSON.stringify(body.reflectionPrompts || []),
-        content: JSON.stringify(body.contentBlocks),
+        content: JSON.stringify(body.contentBlocks || []),
+        tabs: body.tabs ? JSON.stringify(body.tabs) : null,
       },
     });
 
@@ -77,6 +82,32 @@ export async function POST(request: Request) {
     console.error('Error saving lesson to DB:', error);
     return NextResponse.json(
       { success: false, error: 'Gagal menyimpan modul ke database' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get('id');
+
+    if (!id) {
+      return NextResponse.json(
+        { success: false, error: 'ID modul wajib disertakan' },
+        { status: 400 }
+      );
+    }
+
+    await prisma.lesson.delete({
+      where: { id },
+    });
+
+    return NextResponse.json({ success: true, message: 'Modul berhasil dihapus' });
+  } catch (error) {
+    console.error('Error deleting lesson from DB:', error);
+    return NextResponse.json(
+      { success: false, error: 'Gagal menghapus modul dari database' },
       { status: 500 }
     );
   }

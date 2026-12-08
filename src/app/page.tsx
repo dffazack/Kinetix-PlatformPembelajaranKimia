@@ -5,25 +5,6 @@ import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { useData } from '@/context/DataContext';
 import KineticsHeroVisualizer from '@/components/kinetics/KineticsHeroVisualizer';
-import {
-  Atom,
-  BookOpen,
-  FlaskConical,
-  Award,
-  ArrowRight,
-  CheckCircle2,
-  Shield,
-  Sparkles,
-  Activity,
-  Layers,
-  LogIn,
-  Flame,
-  Zap,
-  TrendingUp,
-  HelpCircle,
-  FileText,
-  Compass,
-} from 'lucide-react';
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -31,368 +12,428 @@ export default function HomePage() {
 
   const isTeacher = user?.role === 'TEACHER';
 
-  // Scientific kinetics equations ticker items
-  const tickerItems = [
-    'v = -Δ[R]/Δt = +Δ[P]/Δt',
-    'v = k · [A]ᵐ · [B]ⁿ',
-    'k = A · exp(-Ea / RT)',
-    'Ea (dengan Katalis) < Ea (tanpa Katalis)',
-    'v₂ = v₁ · 2^((T₂ - T₁) / 10)',
-    'Z_eff = Z · e^(-Ea/RT) · p',
-    'N₂(g) + 3H₂(g) ⇌ 2NH₃(g) [Katalis Fe, 450°C, 200 atm]',
-    'CaCO₃(s) + 2HCl(aq) → CaCl₂(aq) + H₂O(l) + CO₂(g)',
+  const fallbackSteps = [
+    { id: 'kb-1', num: '01', title: 'Konsep Laju & Teori Tumbukan' },
+    { id: 'kb-2', num: '02', title: 'Konsentrasi & Luas Permukaan' },
+    { id: 'kb-3', num: '03', title: 'Pengaruh Suhu & Katalisator' },
+    { id: 'kb-4', num: '04', title: 'Persamaan Laju & Orde Reaksi' },
+    { id: 'kb-5', num: '05', title: 'Aplikasi Laju Reaksi Industri' },
   ];
 
-  // Specific kinetics chemistry icon & formula badge for each KB
-  const kbKineticsBadges: Record<number, { formula: string; accent: string; label: string }> = {
-    1: { formula: 'v = -d[R]/dt', accent: 'bg-teal', label: 'Konsep Molaritas & Laju' },
-    2: { formula: 'Z_eff = Z · p · e^(-Ea/RT)', accent: 'bg-pink', label: 'Luas Bidang Tumbukan' },
-    3: { formula: 'E_kinetik ∝ T', accent: 'bg-teal-dark', label: 'Suhu & Distribusi Boltzmann' },
-    4: { formula: 'Ea_katalis < Ea_dasar', accent: 'bg-pink', label: 'Penurunan Hambatan Energi' },
-    5: { formula: 'v = k[A]ᵐ[B]ⁿ', accent: 'bg-charcoal-900', label: 'Orde Reaksi & Haber-Bosch' },
-  };
+  const kbSteps =
+    lessons && lessons.length > 0
+      ? lessons.slice(0, 5).map((lesson, idx) => ({
+        id: lesson.id,
+        num: String(lesson.orderNumber || idx + 1).padStart(2, '0'),
+        title: lesson.title.replace(/^KB \d+:\s*/i, ''),
+        completed: user
+          ? results.some((r) => r.studentId === user.id && r.lessonId === lesson.id)
+          : false,
+      }))
+      : fallbackSteps.map((s) => ({ ...s, completed: false }));
 
   return (
-    <div className="space-y-12">
-      {/* 1. HERO SECTION WITH CHEMICAL KINETICS SIMULATOR */}
-      <section className="bg-cream-card border-3 border-teal-dark p-6 sm:p-10 kinetix-shadow relative overflow-hidden bg-kinetics-radar">
-        {/* Floating curriculum version tag */}
-        <div className="absolute top-4 right-4 hidden sm:flex items-center gap-2">
-          <span className="font-mono text-xs font-bold uppercase bg-teal-deep text-cream px-3 py-1 border border-teal-light">
-            Kurikulum Kimia SMA/MA Fase F
-          </span>
-        </div>
+    <div className="space-y-14">
+      <style jsx>{`
+        .pixel-art-svg {
+          width: 204px;
+          height: 204px;
+          image-rendering: pixelated;
+          shape-rendering: crispEdges;
+        }
+        @keyframes headStudyNod {
+          0%, 100% { transform: translateY(0px); }
+          35%, 65% { transform: translateY(1px); }
+        }
+        @keyframes handWriteMove {
+          0%, 100% { transform: translate(0px, 0px); }
+          25% { transform: translate(1px, 0px); }
+          50% { transform: translate(2px, 1px); }
+          75% { transform: translate(1px, 1px); }
+        }
+        @keyframes bulbGlassProgressive {
+          0%, 15% { opacity: 0.25; fill: #6061B6; }
+          30% { opacity: 0.75; fill: #C9B5E0; }
+          45%, 85% { opacity: 1; fill: #FCF9EC; }
+          95%, 100% { opacity: 0.25; fill: #6061B6; }
+        }
+        @keyframes bulbCoreGlow {
+          0%, 30% { opacity: 0; }
+          45% { opacity: 0.7; }
+          55%, 85% { opacity: 1; }
+          95%, 100% { opacity: 0; }
+        }
+        @keyframes raysInnerStep {
+          0%, 45% { opacity: 0; }
+          55% { opacity: 0.6; }
+          65%, 85% { opacity: 1; }
+          95%, 100% { opacity: 0; }
+        }
+        @keyframes raysOuterStep {
+          0%, 60% { opacity: 0; }
+          70%, 84% { opacity: 1; }
+          92%, 100% { opacity: 0; }
+        }
+        @keyframes laptopLogoPulse {
+          0%, 49% { fill: #6061B6; }
+          50%, 100% { fill: #FCF9EC; }
+        }
+        @keyframes noteLineAppear {
+          0%, 30% { opacity: 0; }
+          40%, 90% { opacity: 1; }
+          95%, 100% { opacity: 0; }
+        }
+        .anim-head { animation: headStudyNod 3.6s steps(2, end) infinite; }
+        .anim-hand-write { animation: handWriteMove 1.4s steps(2, end) infinite; }
+        .anim-bulb-glass { animation: bulbGlassProgressive 4.2s steps(1, end) infinite; }
+        .anim-bulb-core { animation: bulbCoreGlow 4.2s steps(1, end) infinite; }
+        .anim-rays-inner { animation: raysInnerStep 4.2s steps(1, end) infinite; }
+        .anim-rays-outer { animation: raysOuterStep 4.2s steps(1, end) infinite; }
+        .anim-laptop-logo { animation: laptopLogoPulse 2.4s steps(1, end) infinite; }
+        .anim-note-ink { animation: noteLineAppear 2.8s steps(1, end) infinite; }
+      `}</style>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* Left Column: Heading, description, and CTAs */}
-          <div className="lg:col-span-7 space-y-5">
-            <div className="inline-flex items-center gap-2 bg-pink/20 border-2 border-pink px-3 py-1 font-mono text-xs font-bold text-charcoal-900">
-              <Sparkles className="w-4 h-4 text-pink-hover" />
-              <span>PLATFORM PEMBELAJARAN KINETIKA KIMIA INTERAKTIF</span>
-            </div>
+      {/* 1. HERO SECTION + SIMULATOR */}
+      <section className="pt-2">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.15fr] border-[1.5px] border-[#00105B] bg-[#FCF9EC]/90 backdrop-blur-[1px] shadow-[6px_6px_0px_#00105B]">
+          {/* Kolom Kiri: Headline & CTA */}
+          <div className="p-8 sm:p-11 flex flex-col justify-center">
+            <span className="inline-block w-fit bg-[#C9B5E0] text-[#00105B] border border-[#00105B] px-2.5 py-1 font-mono text-[0.74rem] font-bold uppercase tracking-[0.05em] mb-5">
+              Kimia SMA • Laju Reaksi
+            </span>
 
-            <h1 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-charcoal-900 leading-[1.05]">
-              REKAYASA LAJU REAKSI DENGAN <span className="text-teal-dark underline decoration-pink decoration-4">KINETIX.</span>
+            <h1 className="text-3xl sm:text-[2.45rem] font-extrabold leading-[1.14] tracking-[-0.02em] text-[#00105B] mb-4">
+              PEMBELAJARAN KIMIA INTERAKTIF{' '}
+              <span className="text-[#6061B6]">KINETIX.</span>
             </h1>
 
-            <p className="text-sm sm:text-base text-charcoal-700 leading-relaxed font-sans font-normal">
-              Kuasai konsep kinetika kimia secara mendalam melalui <strong>5 Pertemuan Problem-Based Learning (KB 1 - KB 5)</strong> yang mengintegrasikan <em>Deep Learning</em> Triplet Kimia (<strong>Submikroskopik</strong>, <strong>Makroskopik</strong>, dan <strong>Simbolik</strong>), laboratorium virtual 2D interaktif, serta evaluasi otomatis Pre-test, Post-test HOTS, dan Jurnal Refleksi.
+            <p className="text-[0.98rem] text-[#00105B]/88 leading-relaxed max-w-[460px] mb-8">
+              Kuasai konsep kinetika kimia secara interaktif melalui 5 Kegiatan
+              Belajar (KB), simulator tumbukan partikel 2D, serta evaluasi
+              terintegrasi.
             </p>
 
-            {/* Quick stats strip */}
-            <div className="grid grid-cols-3 gap-2 py-1 font-mono text-xs">
-              <div className="bg-cream border-2 border-teal p-2">
-                <div className="text-[10px] text-teal-dark font-bold uppercase">5 Kegiatan Belajar</div>
-                <div className="font-extrabold text-charcoal-900">12 JP / 540 Menit</div>
-              </div>
-              <div className="bg-cream border-2 border-teal p-2">
-                <div className="text-[10px] text-teal-dark font-bold uppercase">Laboratorium 2D</div>
-                <div className="font-extrabold text-charcoal-900">6 Modul Interaktif</div>
-              </div>
-              <div className="bg-cream border-2 border-teal p-2">
-                <div className="text-[10px] text-teal-dark font-bold uppercase">Evaluasi Terpadu</div>
-                <div className="font-extrabold text-charcoal-900">Pre/Post & N-Gain</div>
-              </div>
-            </div>
-
-            {/* Call to action buttons */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link href="/modules" className="kinetix-btn-primary text-sm py-3 px-6 shadow-brutal-dark">
-                <BookOpen className="w-4 h-4" />
-                MULAI BELAJAR (KB 1 - 5)
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/modules"
+                className="inline-flex items-center justify-center px-5 py-3 text-[0.82rem] font-bold uppercase tracking-[0.04em] bg-[#6061B6] hover:bg-[#00105B] text-[#FCF9EC] border-[1.5px] border-[#00105B] transition-colors active:translate-x-[2px] active:translate-y-[2px]"
+              >
+                Mulai Belajar (KB 1-5)
               </Link>
 
-              <Link href="/experiments" className="kinetix-btn-pink text-sm py-3 px-6 shadow-brutal-dark">
-                <FlaskConical className="w-4 h-4" />
-                LAB VIRTUAL 2D
+              <Link
+                href="/experiments"
+                className="inline-flex items-center justify-center px-5 py-3 text-[0.82rem] font-bold uppercase tracking-[0.04em] bg-[#FCF9EC] hover:bg-[#C9B5E0] text-[#00105B] border-[1.5px] border-[#00105B] transition-colors active:translate-x-[2px] active:translate-y-[2px]"
+              >
+                Buka Lab Virtual
               </Link>
 
               {isTeacher ? (
-                <Link href="/teacher/dashboard" className="kinetix-btn-secondary text-sm py-3 px-5">
-                  <Shield className="w-4 h-4 text-teal" />
-                  REKAP NILAI GURU
+                <Link
+                  href="/teacher/dashboard"
+                  className="inline-flex items-center justify-center px-5 py-3 text-[0.82rem] font-bold uppercase tracking-[0.04em] bg-[#C9B5E0] hover:bg-[#00105B] text-[#00105B] hover:text-[#FCF9EC] border-[1.5px] border-[#00105B] transition-colors"
+                >
+                  Portal Guru
                 </Link>
               ) : user ? (
-                <Link href="/student/dashboard" className="kinetix-btn-secondary text-sm py-3 px-5">
-                  <Award className="w-4 h-4 text-teal" />
-                  STATUS PROGRES SAYA
+                <Link
+                  href="/student/dashboard"
+                  className="inline-flex items-center justify-center px-5 py-3 text-[0.82rem] font-bold uppercase tracking-[0.04em] bg-[#C9B5E0] hover:bg-[#00105B] text-[#00105B] hover:text-[#FCF9EC] border-[1.5px] border-[#00105B] transition-colors"
+                >
+                  Progres Saya
                 </Link>
-              ) : (
-                <Link href="/login" className="kinetix-btn-secondary text-sm py-3 px-5">
-                  <LogIn className="w-4 h-4 text-teal" />
-                  MASUK AKUN
-                </Link>
-              )}
+              ) : null}
             </div>
           </div>
 
-          {/* Right Column: Live Chemical Kinetics Simulation Widget */}
-          <div className="lg:col-span-5 w-full">
-            <KineticsHeroVisualizer />
-          </div>
+          {/* Kolom Kanan: Box Simulator Teori Tumbukan & Laju */}
+          <KineticsHeroVisualizer />
         </div>
       </section>
 
-      {/* 2. CHEMICAL KINETICS EQUATIONS & FORMULAS TICKER */}
-      <section className="bg-teal-deep text-cream border-3 border-charcoal-900 overflow-hidden py-3 kinetix-shadow-sm">
-        <div className="flex items-center gap-4 overflow-hidden relative">
-          <div className="bg-pink text-charcoal-900 px-3 py-1 font-mono text-xs font-bold uppercase tracking-wider whitespace-nowrap z-10 shrink-0 border-r-2 border-charcoal-900">
-            Aksen Formula Kinetika
-          </div>
-          <div className="animate-ticker font-mono text-xs font-bold tracking-wide flex items-center gap-8 text-cream/90">
-            {[...tickerItems, ...tickerItems].map((eq, idx) => (
-              <span key={idx} className="flex items-center gap-3">
-                <span className="text-pink">⚛</span>
-                <span className="bg-charcoal-900/60 border border-teal-light/40 px-2.5 py-0.5">
-                  {eq}
-                </span>
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 3. TRIPLET REPRESENTATION DEEP LEARNING MODEL */}
-      <section className="space-y-4">
-        <div className="border-b-3 border-teal-dark pb-2">
-          <span className="text-xs font-mono font-bold uppercase text-teal-dark tracking-wider block">
-            Pilar Pedagogis Kimia KINETIX
+      {/* 2. 3 TINGKAT REPRESENTASI KIMIA */}
+      <section className="space-y-6">
+        <div className="pb-2.5 border-b-[1.5px] border-[#00105B]">
+          <span className="block font-mono text-[0.74rem] font-bold uppercase tracking-[0.08em] text-[#6061B6] mb-1">
+            Pendekatan Pembelajaran
           </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-wide text-charcoal-900">
-            3 Tingkat Representasi Kimia (Triplet Chem-Learning)
+          <h2 className="text-2xl sm:text-[1.45rem] font-extrabold tracking-[-0.01em] text-[#00105B]">
+            3 TINGKAT REPRESENTASI KIMIA
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-sans">
-          {/* Makroskopik */}
-          <div className="bg-cream-card border-3 border-teal-dark p-6 kinetix-shadow-hover space-y-3 relative">
-            <div className="w-10 h-10 bg-teal text-white flex items-center justify-center font-bold font-mono text-base border-2 border-charcoal-900 shadow-brutal-dark">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <article className="bg-[#FCF9EC]/90 backdrop-blur-[1px] border-[1.5px] border-[#00105B] p-6 transition-all hover:-translate-x-[3px] hover:-translate-y-[3px] hover:shadow-[5px_5px_0px_#00105B]">
+            <div className="w-8 h-8 bg-[#C9B5E0] border border-[#00105B] flex items-center justify-center font-mono font-extrabold text-[0.82rem] mb-4">
               01
             </div>
-            <div className="inline-block bg-teal/15 text-teal-deep px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
-              Tingkat Makroskopik
-            </div>
-            <h3 className="font-extrabold text-lg uppercase text-charcoal-900">
-              Fenomena Nyata & Masalah Kontekstual
+            <h3 className="text-[1.08rem] font-extrabold mb-2 text-[#00105B]">
+              Fenomena Makroskopik
             </h3>
-            <p className="text-xs text-charcoal-700 leading-relaxed font-sans">
-              Mengamati fenomena yang dapat diindera langsung: kecepatan karat paku besi, pelepasan gelembung gas $CO_2$ dari tablet efervesen, dan risiko ledakan debu di lumbung pabrik.
+            <p className="text-[0.9rem] text-[#00105B]/85 leading-relaxed">
+              Mengamati perubahan nyata laju reaksi pada fenomena sehari-hari
+              seperti pelarutan tablet dan perkaratan logam.
             </p>
-            <div className="text-[11px] font-mono text-teal-dark font-bold pt-1">
-              Fase 1 PBL: Orientasi Masalah Otentik
-            </div>
-          </div>
+          </article>
 
-          {/* Submikroskopik */}
-          <div className="bg-cream-card border-3 border-pink p-6 kinetix-shadow-hover space-y-3 relative">
-            <div className="w-10 h-10 bg-pink text-charcoal-900 flex items-center justify-center font-bold font-mono text-base border-2 border-charcoal-900 shadow-brutal-dark">
+          <article className="bg-[#FCF9EC]/90 backdrop-blur-[1px] border-[1.5px] border-[#00105B] p-6 transition-all hover:-translate-x-[3px] hover:-translate-y-[3px] hover:shadow-[5px_5px_0px_#00105B]">
+            <div className="w-8 h-8 bg-[#C9B5E0] border border-[#00105B] flex items-center justify-center font-mono font-extrabold text-[0.82rem] mb-4">
               02
             </div>
-            <div className="inline-block bg-pink/20 text-charcoal-900 px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
-              Tingkat Submikroskopik
-            </div>
-            <h3 className="font-extrabold text-lg uppercase text-charcoal-900">
-              Dinamika Partikel & Teori Tumbukan
+            <h3 className="text-[1.08rem] font-extrabold mb-2 text-[#00105B]">
+              Dinamika Submikroskopik
             </h3>
-            <p className="text-xs text-charcoal-700 leading-relaxed font-sans">
-              Memvisualisasikan interaksi tak kasat mata: gerakan translasi molekul, sudut orientasi tumbukan tepat, serta energi kinetik minimum untuk melampaui hambatan energi aktivasi ($E_a$).
+            <p className="text-[0.9rem] text-[#00105B]/85 leading-relaxed">
+              Memvisualisasikan frekuensi tumbukan efektif antar molekul
+              berdasarkan konsentrasi, suhu, dan luas permukaan.
             </p>
-            <div className="text-[11px] font-mono text-pink-hover font-bold pt-1">
-              Laboratorium Virtual 2D & Simulasi Partikel
-            </div>
-          </div>
+          </article>
 
-          {/* Simbolik */}
-          <div className="bg-cream-card border-3 border-charcoal-900 p-6 kinetix-shadow-hover space-y-3 relative">
-            <div className="w-10 h-10 bg-charcoal-900 text-cream flex items-center justify-center font-bold font-mono text-base border-2 border-charcoal-900 shadow-brutal-teal-sm">
+          <article className="bg-[#FCF9EC]/90 backdrop-blur-[1px] border-[1.5px] border-[#00105B] p-6 transition-all hover:-translate-x-[3px] hover:-translate-y-[3px] hover:shadow-[5px_5px_0px_#00105B]">
+            <div className="w-8 h-8 bg-[#C9B5E0] border border-[#00105B] flex items-center justify-center font-mono font-extrabold text-[0.82rem] mb-4">
               03
             </div>
-            <div className="inline-block bg-charcoal-100 text-charcoal-900 px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
-              Tingkat Simbolik
-            </div>
-            <h3 className="font-extrabold text-lg uppercase text-charcoal-900">
-              Persamaan Matematika & Grafik Kinetika
+            <h3 className="text-[1.08rem] font-extrabold mb-2 text-[#00105B]">
+              Representasi Simbolik
             </h3>
-            <p className="text-xs text-charcoal-700 leading-relaxed font-sans">
-              Merumuskan hukum laju $v = k[A]^m[B]^n$, menentukan orde reaksi secara diferensial dan integral, serta menganalisis diagram koordinat reaksi potensial secara kuantitatif.
+            <p className="text-[0.9rem] text-[#00105B]/85 leading-relaxed">
+              Merumuskan persamaan laju reaksi, orde reaksi, dan membaca grafik
+              energi aktivasi secara matematis.
             </p>
-            <div className="text-[11px] font-mono text-charcoal-900 font-bold pt-1">
-              Asesmen HOTS & Perhitungan Laju
+          </article>
+        </div>
+      </section>
+
+      {/* 3. ALUR BELAJAR TERSTRUKTUR: 5 KEGIATAN BELAJAR (KB) + ANIMASI 64-BIT */}
+      <section className="space-y-6">
+        <div className="pb-2.5 border-b-[1.5px] border-[#00105B]">
+          <span className="block font-mono text-[0.74rem] font-bold uppercase tracking-[0.08em] text-[#6061B6] mb-1">
+            Alur Belajar Terstruktur
+          </span>
+          <h2 className="text-2xl sm:text-[1.45rem] font-extrabold tracking-[-0.01em] text-[#00105B]">
+            5 KEGIATAN BELAJAR (KB)
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_0.65fr] border-[1.5px] border-[#00105B] bg-[#FCF9EC]/90 backdrop-blur-[1px] shadow-[5px_5px_0px_#00105B]">
+          {/* Kolom Kiri: Deskripsi Alur KB */}
+          <div className="p-7 sm:p-8 flex flex-col justify-between gap-5">
+            <div>
+              <h3 className="text-[1.2rem] font-extrabold mb-2 text-[#00105B]">
+                Pembelajaran Bertahap dari Konsep Dasar hingga Rekayasa Reaksi
+              </h3>
+              <p className="text-[0.92rem] text-[#00105B]/88 leading-relaxed">
+                Setiap Kegiatan Belajar (KB) dirancang berurutan: siswa
+                mempelajari materi interaktif, melakukan uji coba pada
+                eksperimen terkait, berdiskusi di forum kelas, lalu
+                menyelesaikan evaluasi 5 soal sebelum membuka KB berikutnya.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 my-1">
+              {kbSteps.map((step) => (
+                <Link
+                  key={step.id}
+                  href={`/modules/${step.id}`}
+                  className="border border-[#00105B] p-2.5 bg-[#FCF9EC] hover:bg-[#C9B5E0]/35 transition-colors block"
+                >
+                  <div className="flex items-center justify-between gap-1 mb-1.5">
+                    <span className="font-mono text-[0.72rem] font-extrabold bg-[#C9B5E0] px-1.5 py-0.5 border border-[#00105B]">
+                      KB {step.num}
+                    </span>
+                    {step.completed && (
+                      <span className="font-mono text-[0.65rem] font-bold text-[#6061B6]">
+                        ✓
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[0.76rem] font-semibold leading-[1.3] text-[#00105B]">
+                    {step.title}
+                  </p>
+                </Link>
+              ))}
+            </div>
+
+            <div>
+              <Link
+                href="/modules"
+                className="inline-flex items-center justify-center px-5 py-3 text-[0.82rem] font-bold uppercase tracking-[0.04em] bg-[#6061B6] hover:bg-[#00105B] text-[#FCF9EC] border-[1.5px] border-[#00105B] transition-colors active:translate-x-[2px] active:translate-y-[2px]"
+              >
+                Lihat Semua Kegiatan Belajar &rarr;
+              </Link>
             </div>
           </div>
+
+          {/* Kolom Kanan: Animasi 64-Bit Siswa Menulis & Bohlam Bersinar Bertahap */}
+          <div className="bg-[#00105B] border-t-[1.5px] lg:border-t-0 lg:border-l-[1.5px] border-[#00105B] flex flex-col items-center justify-center pt-4 px-5 pb-9 relative min-h-[270px]">
+            <svg
+              className="pixel-art-svg"
+              viewBox="0 -7 64 71"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-label="Animasi 64-bit siswa sedang belajar dan mendapatkan pemahaman"
+            >
+              {/* BOHLAM LAMPU IDE DI ATAS KEPALA (BERSINAR BERTAHAP) */}
+              <g transform="translate(0, -7)">
+                <g className="anim-rays-outer" fill="#FCF9EC">
+                  <rect x="21" y="1" width="1" height="2" />
+                  <rect x="13" y="3" width="2" height="1" />
+                  <rect x="28" y="3" width="2" height="1" />
+                  <rect x="11" y="8" width="2" height="1" />
+                  <rect x="30" y="8" width="2" height="1" />
+                </g>
+
+                <g className="anim-rays-inner" fill="#C9B5E0">
+                  <rect x="21" y="4" width="1" height="2" />
+                  <rect x="16" y="5" width="1" height="1" />
+                  <rect x="26" y="5" width="1" height="1" />
+                  <rect x="14" y="8" width="2" height="1" />
+                  <rect x="27" y="8" width="2" height="1" />
+                </g>
+
+                <g className="anim-bulb-glass" fill="#FCF9EC">
+                  <rect x="20" y="7" width="3" height="1" />
+                  <rect x="18" y="8" width="7" height="4" />
+                  <rect x="19" y="12" width="5" height="1" />
+                </g>
+
+                <g className="anim-bulb-core">
+                  <rect x="19" y="9" width="1" height="1" fill="#C9B5E0" />
+                  <rect x="21" y="9" width="1" height="3" fill="#6061B6" />
+                </g>
+
+                <rect x="20" y="13" width="3" height="1" fill="#6061B6" />
+                <rect x="20" y="14" width="3" height="1" fill="#C9B5E0" />
+                <rect x="21" y="15" width="1" height="1" fill="#6061B6" />
+              </g>
+
+              {/* BAGIAN ATAS BADAN / SWEATER & LENGAN */}
+              <rect x="13" y="31" width="18" height="2" fill="#6061B6" />
+              <rect x="11" y="33" width="22" height="2" fill="#FCF9EC" />
+              <rect x="10" y="35" width="24" height="12" fill="#FCF9EC" />
+              <rect x="10" y="33" width="1" height="14" fill="#6061B6" />
+              <rect x="33" y="34" width="1" height="13" fill="#6061B6" />
+              <rect x="14" y="37" width="1" height="9" fill="#6061B6" />
+              <rect x="29" y="37" width="1" height="6" fill="#6061B6" />
+              <rect x="31" y="35" width="2" height="11" fill="#C9B5E0" />
+
+              {/* Kerah Kemeja */}
+              <rect x="19" y="31" width="6" height="2" fill="#C9B5E0" />
+              <rect x="20" y="32" width="2" height="2" fill="#FCF9EC" />
+              <rect x="23" y="32" width="2" height="2" fill="#FCF9EC" />
+              <rect x="22" y="33" width="1" height="2" fill="#6061B6" />
+
+              {/* Lengan Kiri */}
+              <rect x="17" y="43" width="15" height="3" fill="#FCF9EC" />
+              <rect x="18" y="42" width="13" height="1" fill="#6061B6" />
+              <rect x="17" y="46" width="15" height="1" fill="#C9B5E0" />
+
+              {/* KEPALA SISWA (RAMBUT BELAH TENGAH & MENUNDUK) */}
+              <g className="anim-head">
+                <rect x="18" y="17" width="8" height="2" fill="#6061B6" />
+                <rect x="16" y="19" width="12" height="2" fill="#6061B6" />
+                <rect x="14" y="21" width="6" height="2" fill="#6061B6" />
+                <rect x="22" y="21" width="7" height="2" fill="#6061B6" />
+                <rect x="13" y="23" width="3" height="2" fill="#6061B6" />
+                <rect x="26" y="23" width="3" height="2" fill="#6061B6" />
+                <rect x="18" y="19" width="3" height="1" fill="#C9B5E0" />
+                <rect x="23" y="19" width="3" height="1" fill="#C9B5E0" />
+
+                <rect x="16" y="23" width="10" height="6" fill="#C9B5E0" />
+                <rect x="18" y="29" width="6" height="2" fill="#C9B5E0" />
+                <rect x="26" y="25" width="2" height="2" fill="#C9B5E0" />
+
+                <rect x="17" y="24" width="2" height="1" fill="#00105B" />
+                <rect x="22" y="24" width="2" height="1" fill="#00105B" />
+                <rect x="17" y="26" width="2" height="1" fill="#00105B" />
+                <rect x="22" y="26" width="2" height="1" fill="#00105B" />
+                <rect x="20" y="26" width="1" height="2" fill="#00105B" />
+                <rect x="19" y="29" width="3" height="1" fill="#00105B" />
+              </g>
+
+              {/* MEJA BELAJAR */}
+              <rect x="4" y="47" width="56" height="2" fill="#6061B6" />
+              <rect x="4" y="49" width="56" height="1" fill="#C9B5E0" />
+
+              {/* LEMBAR KERTAS CATATAN */}
+              <polygon
+                points="12,50 28,49 23,61 7,62"
+                fill="#FCF9EC"
+                stroke="#6061B6"
+                strokeWidth="1"
+              />
+              <rect x="12" y="55" width="6" height="4" fill="#C9B5E0" />
+              <rect x="13" y="56" width="4" height="2" fill="#FCF9EC" />
+              <rect x="19" y="52" width="4" height="3" fill="#C9B5E0" />
+              <g className="anim-note-ink">
+                <rect x="14" y="52" width="3" height="1" fill="#00105B" />
+                <rect x="13" y="53" width="4" height="1" fill="#6061B6" />
+              </g>
+
+              {/* TANGAN KANAN & PENA MENULIS */}
+              <g className="anim-hand-write">
+                <rect x="10" y="45" width="5" height="4" fill="#C9B5E0" />
+                <rect x="11" y="49" width="4" height="2" fill="#C9B5E0" />
+                <rect x="14" y="46" width="2" height="4" fill="#00105B" />
+                <rect x="15" y="50" width="1" height="2" fill="#6061B6" />
+              </g>
+
+              {/* LAPTOP TERBUKA DI SISI KANAN MEJA */}
+              <polygon
+                points="31,54 42,49 51,54 40,60"
+                fill="#C9B5E0"
+                stroke="#6061B6"
+                strokeWidth="1"
+              />
+              <rect x="37" y="53" width="3" height="1" fill="#00105B" />
+              <rect x="41" y="52" width="3" height="1" fill="#00105B" />
+              <rect x="39" y="55" width="4" height="1" fill="#00105B" />
+
+              <polygon
+                points="41,40 56,37 55,52 40,59"
+                fill="#FCF9EC"
+                stroke="#6061B6"
+                strokeWidth="1.2"
+              />
+              <polygon points="55,37 57,37 56,52 55,52" fill="#C9B5E0" />
+              <rect
+                className="anim-laptop-logo"
+                x="47"
+                y="45"
+                width="3"
+                height="3"
+                fill="#6061B6"
+              />
+            </svg>
+
+            <span className="absolute bottom-3 font-mono text-[0.7rem] text-[#C9B5E0] tracking-[0.05em]">
+              PAHAM KONSEP • SIAP UJI LAB
+            </span>
+          </div>
         </div>
       </section>
 
-      {/* 4. 5 KEGIATAN BELAJAR (KB 1 - KB 5) SYLLABUS CARDS */}
-      <section className="space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b-3 border-teal-dark pb-3">
+      {/* 4. BANNER LABORATORIUM INTERAKTIF */}
+      <section className="pt-2">
+        <div className="bg-[#00105B] text-[#FCF9EC] border-[1.5px] border-[#00105B] p-8 sm:p-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
           <div>
-            <span className="text-xs font-mono font-bold uppercase text-teal-dark tracking-wider block">
-              Alur Pembelajaran Kinetika Terstruktur
+            <span className="inline-block bg-[#C9B5E0] text-[#00105B] border border-[#00105B] px-2.5 py-1 font-mono text-[0.74rem] font-bold uppercase tracking-[0.05em] mb-2.5">
+              Laboratorium Interaktif
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-wide text-charcoal-900">
-              5 Kegiatan Belajar (Problem-Based Learning)
-            </h2>
+            <h3 className="text-2xl sm:text-[1.45rem] font-extrabold mb-1.5">
+              UJI VARIABEL REAKSI SECARA MANDIRI
+            </h3>
+            <p className="text-[0.94rem] text-[#FCF9EC]/85 max-w-[600px]">
+              Atur konsentrasi zat, suhu reaksi, dan luas permukaan secara bebas
+              untuk mengamati kecepatan terbentuknya produk.
+            </p>
           </div>
-          <Link
-            href="/modules"
-            className="font-mono text-xs font-bold text-teal-dark hover:text-pink flex items-center gap-1.5 uppercase bg-cream border-2 border-teal-dark px-3 py-1.5 shadow-brutal-teal-sm"
-          >
-            Lihat Silabus Lengkap <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {lessons.map((lesson) => {
-            const hasCompleted = user
-              ? results.some((r) => r.studentId === user.id && r.lessonId === lesson.id)
-              : false;
-            const studentResult = user
-              ? results.find((r) => r.studentId === user.id && r.lessonId === lesson.id)
-              : undefined;
-
-            const badgeInfo = kbKineticsBadges[lesson.orderNumber] || {
-              formula: 'v = k[A]',
-              accent: 'bg-teal',
-              label: 'Kinetika Kimia',
-            };
-
-            return (
-              <div
-                key={lesson.id}
-                className="bg-cream-card border-3 border-teal-dark p-6 flex flex-col justify-between kinetix-shadow-hover relative"
-              >
-                {/* Top Badge & Duration */}
-                <div>
-                  <div className="flex items-center justify-between mb-3 border-b border-charcoal-300 pb-2">
-                    <span className="font-mono text-xs font-bold bg-teal text-white px-2.5 py-0.5 uppercase">
-                      KB {lesson.orderNumber}
-                    </span>
-                    <span className="font-mono text-xs font-bold text-charcoal-600">
-                      ⏱ {lesson.duration}
-                    </span>
-                  </div>
-
-                  {/* Kinetics Formula Pill Accent */}
-                  <div className="mb-2">
-                    <span className="kinetix-formula-tag">
-                      <Atom className="w-3.5 h-3.5 text-teal" />
-                      {badgeInfo.formula}
-                    </span>
-                  </div>
-
-                  <h3 className="text-lg font-extrabold uppercase text-charcoal-900 leading-snug line-clamp-1 mb-1">
-                    {lesson.title.replace(/^KB \d+: /, '')}
-                  </h3>
-                  <div className="text-xs font-mono font-bold text-teal-dark mb-3">
-                    {lesson.subtitle}
-                  </div>
-
-                  <p className="text-xs text-charcoal-600 line-clamp-3 leading-relaxed mb-4">
-                    {lesson.description}
-                  </p>
-
-                  {/* PBL Context Teaser */}
-                  {lesson.pblProblem && (
-                    <div className="bg-cream border-l-3 border-pink p-2 text-xs font-mono text-charcoal-800 mb-3">
-                      <span className="font-bold text-pink-hover text-[10px] block uppercase">
-                        Kasus PBL:
-                      </span>
-                      <span className="line-clamp-2 text-[11px]">
-                        {lesson.pblProblem.replace('Orientasi Masalah: ', '')}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Bottom Details & Action Buttons */}
-                <div className="space-y-3 pt-3 border-t border-charcoal-300">
-                  {hasCompleted && studentResult ? (
-                    <div className="flex items-center justify-between text-xs font-mono bg-teal/15 border border-teal p-2">
-                      <span className="flex items-center gap-1 text-teal-deep font-bold">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-teal" /> Selesai Evaluasi
-                      </span>
-                      <span className="font-extrabold text-teal-deep">
-                        Nilai: {studentResult.score}/100
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="text-[11px] font-mono text-charcoal-500 flex items-center justify-between">
-                      <span className="flex items-center gap-1">
-                        <span className="w-2 h-2 bg-pink inline-block"></span>
-                        Pre/Post-Test HOTS
-                      </span>
-                      <span className="text-teal-dark font-bold">5 Alur Belajar</span>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <Link
-                      href={`/modules/${lesson.id}`}
-                      className="kinetix-btn-primary text-xs py-2 text-center"
-                    >
-                      Buka KB {lesson.orderNumber}
-                    </Link>
-                    <Link
-                      href={`/experiments?type=${lesson.simulationType}`}
-                      className="kinetix-btn-secondary text-xs py-2 text-center"
-                    >
-                      Lab Virtual
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 5. VIRTUAL LAB & ASSESSMENT HIGHLIGHT BANNER */}
-      <section className="bg-charcoal-900 text-cream border-3 border-teal p-6 sm:p-8 kinetix-shadow-dark space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-charcoal-700 pb-4">
-          <div className="space-y-1">
-            <span className="text-pink font-mono text-xs font-bold uppercase tracking-wider block">
-              Fitur Platform Unggulan
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold uppercase text-cream">
-              Fasilitas Eksperimen & Evaluasi Terintegrasi
-            </h2>
-          </div>
           <Link
             href="/experiments"
-            className="kinetix-btn-pink text-xs py-2.5 px-5 shadow-brutal-teal-sm"
+            className="inline-flex items-center justify-center px-5 py-3 text-[0.82rem] font-bold uppercase tracking-[0.04em] bg-[#6061B6] hover:bg-[#C9B5E0] text-[#FCF9EC] hover:text-[#00105B] border-[1.5px] border-[#C9B5E0] whitespace-nowrap transition-colors"
           >
-            <FlaskConical className="w-4 h-4" /> Buka Laboratorium Virtual
+            Masuk Ruang Lab &rarr;
           </Link>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-mono text-xs">
-          <div className="bg-charcoal-800 border-2 border-teal-dark p-5 space-y-2">
-            <div className="text-teal-light font-bold text-sm uppercase flex items-center gap-1.5">
-              <Zap className="w-4 h-4 text-pink" /> 6 Enjin Simulasi Interaktif
-            </div>
-            <p className="text-charcoal-300 leading-relaxed font-sans text-xs">
-              Uji coba variabel Luas Permukaan (Bongkahan vs Serbuk $CaCO_3$), Konsentrasi $HCl$, Suhu dengan termometer digital, dan Katalis padat dengan respons grafik laju real-time.
-            </p>
-          </div>
-
-          <div className="bg-charcoal-800 border-2 border-pink p-5 space-y-2">
-            <div className="text-pink font-bold text-sm uppercase flex items-center gap-1.5">
-              <Award className="w-4 h-4 text-cream" /> Asesmen HOTS & N-Gain
-            </div>
-            <p className="text-charcoal-300 leading-relaxed font-sans text-xs">
-              Sistem diagnostik Pre-test dan Post-test otomatis menghitung efektivitas peningkatan belajar (Normalisasi Gain / Hake&apos;s N-Gain) siswa secara objektif.
-            </p>
-          </div>
-
-          <div className="bg-charcoal-800 border-2 border-teal-light p-5 space-y-2">
-            <div className="text-teal-light font-bold text-sm uppercase flex items-center gap-1.5">
-              <FileText className="w-4 h-4 text-pink" /> Jurnal Refleksi & Esai
-            </div>
-            <p className="text-charcoal-300 leading-relaxed font-sans text-xs">
-              Siswa menuangkan pemahaman metakognitif melalui jurnal refleksi, isian rumpang bertanda cek, dan esai paragraf yang tersimpan langsung di panel guru.
-            </p>
-          </div>
         </div>
       </section>
     </div>

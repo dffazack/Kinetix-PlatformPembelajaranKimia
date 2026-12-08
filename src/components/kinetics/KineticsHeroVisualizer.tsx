@@ -1,75 +1,90 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { Flame, Sparkles, Zap, RefreshCw, Activity, ArrowRight, Gauge } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 
-interface Particle {
+interface Molecule {
+  type: 'A' | 'B' | 'C';
   x: number;
   y: number;
   vx: number;
   vy: number;
-  type: 'A' | 'B' | 'PRODUCT';
   size: number;
+}
+
+interface Flash {
+  x: number;
+  y: number;
+  life: number;
 }
 
 export default function KineticsHeroVisualizer() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  
-  // Interactive parameters
-  const [temperature, setTemperature] = useState<number>(300); // Kelvin (280 - 400)
-  const [concentration, setConcentration] = useState<number>(1.0); // Molar (0.5 - 2.5)
+
+  const [temp, setTemp] = useState<number>(300);
+  const [conc, setConc] = useState<number>(0.5);
   const [hasCatalyst, setHasCatalyst] = useState<boolean>(false);
-  
-  // Real-time calculated kinetic parameters
-  const [collisionCount, setCollisionCount] = useState<number>(0);
-  const [effectiveCollisionCount, setEffectiveCollisionCount] = useState<number>(0);
-  const [productCount, setProductCount] = useState<number>(0);
+  const [effectiveCollisions, setEffectiveCollisions] = useState<number>(0);
 
-  // Theoretical calculated rate
-  // v = k * [A]^1 * [B]^1 where k = A * exp(-Ea / RT)
-  const baseEa = 50; // kJ/mol
-  const activeEa = hasCatalyst ? 25 : baseEa;
-  const R = 8.314; // J/(mol*K)
-  const T = temperature;
-  // Arrhenius factor fraction
-  const boltzmannFactor = Math.exp((-activeEa * 1000) / (R * T));
-  // Normalized rate index (arbitrary unit 0.1 - 99.9)
-  const calculatedRate = (concentration * concentration * boltzmannFactor * 1e8).toFixed(2);
-
-  // Particles state ref for continuous animation
-  const particlesRef = useRef<Particle[]>([]);
-  const animFrameRef = useRef<number | null>(null);
-
-  // Initialize particles based on concentration
-  const initParticles = () => {
-    const totalCount = Math.floor(concentration * 14);
-    const newParticles: Particle[] = [];
-    const width = 360;
-    const height = 220;
-
-    for (let i = 0; i < totalCount; i++) {
-      const speedScale = (temperature / 300) * 1.6;
-      const angle = Math.random() * Math.PI * 2;
-      const speed = (0.8 + Math.random() * 1.2) * speedScale;
-
-      newParticles.push({
-        x: Math.random() * (width - 20) + 10,
-        y: Math.random() * (height - 20) + 10,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        type: i % 2 === 0 ? 'A' : 'B',
-        size: 5,
-      });
-    }
-    particlesRef.current = newParticles;
-    setProductCount(0);
-    setCollisionCount(0);
-    setEffectiveCollisionCount(0);
-  };
+  const moleculesRef = useRef<Molecule[]>([]);
+  const flashesRef = useRef<Flash[]>([]);
+  const tempRef = useRef<number>(temp);
+  const catalystRef = useRef<boolean>(hasCatalyst);
 
   useEffect(() => {
-    initParticles();
-  }, [concentration]);
+    tempRef.current = temp;
+  }, [temp]);
+
+  useEffect(() => {
+    catalystRef.current = hasCatalyst;
+  }, [hasCatalyst]);
+
+  // Perhitungan Energi Aktivasi & Laju Reaksi (M/s)
+  const ea = hasCatalyst ? 25 : 50;
+  const k = 0.1 * Math.pow(2, (temp - 300) / 50) * (hasCatalyst ? 2.2 : 1);
+  const rate = (k * conc).toFixed(2);
+
+  const createMolecules = useCallback((currentConc: number, currentTemp: number) => {
+    const canvas = canvasRef.current;
+    const width = canvas?.width || 420;
+    const height = canvas?.height || 195;
+
+    const nextMolecules: Molecule[] = [];
+    const countA = Math.max(6, Math.round(currentConc * 14));
+    const countB = Math.max(8, Math.round(currentConc * 18));
+    const speedFactor = (currentTemp / 300) * 1.4;
+
+    for (let i = 0; i < countA; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      nextMolecules.push({
+        type: 'A',
+        x: 20 + Math.random() * Math.max(40, width - 40),
+        y: 26 + Math.random() * Math.max(40, height - 52),
+        vx: Math.cos(angle) * speedFactor,
+        vy: Math.sin(angle) * speedFactor,
+        size: 7,
+      });
+    }
+
+    for (let i = 0; i < countB; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      nextMolecules.push({
+        type: 'B',
+        x: 20 + Math.random() * Math.max(40, width - 40),
+        y: 26 + Math.random() * Math.max(40, height - 52),
+        vx: Math.cos(angle) * speedFactor * 1.15,
+        vy: Math.sin(angle) * speedFactor * 1.15,
+        size: 6,
+      });
+    }
+
+    moleculesRef.current = nextMolecules;
+    flashesRef.current = [];
+    setEffectiveCollisions(0);
+  }, []);
+
+  useEffect(() => {
+    createMolecules(conc, temp);
+  }, [conc, createMolecules]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -77,283 +92,258 @@ export default function KineticsHeroVisualizer() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let localCollisions = 0;
-    let localEffective = 0;
-    let localProducts = 0;
+    const resizeSim = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const rect = parent.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+    };
 
-    const render = () => {
+    resizeSim();
+    const observer = new ResizeObserver(resizeSim);
+    if (canvas.parentElement) observer.observe(canvas.parentElement);
+
+    let animId: number;
+    let pendingHits = 0;
+
+    const step = () => {
       const width = canvas.width;
       const height = canvas.height;
+      ctx.clearRect(0, 0, width, height);
 
-      // Clear with background color matching design system
-      ctx.fillStyle = '#111818';
-      ctx.fillRect(0, 0, width, height);
-
-      // Draw subtle grid lines
-      ctx.strokeStyle = 'rgba(0, 128, 128, 0.25)';
+      // Grid tipis latar simulator
+      ctx.strokeStyle = 'rgba(201, 181, 224, 0.08)';
       ctx.lineWidth = 1;
-      for (let x = 0; x < width; x += 24) {
+      for (let gx = 0; gx < width; gx += 24) {
         ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, height);
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, height);
         ctx.stroke();
       }
-      for (let y = 0; y < height; y += 24) {
+      for (let gy = 0; gy < height; gy += 24) {
         ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(width, y);
+        ctx.moveTo(0, gy);
+        ctx.lineTo(width, gy);
         ctx.stroke();
       }
 
-      // Speed adjustment factor based on temperature
-      const speedMultiplier = temperature / 300;
+      const currentTemp = tempRef.current;
+      const isCat = catalystRef.current;
+      const speedScale = currentTemp / 300;
+      const molecules = moleculesRef.current;
+      const flashes = flashesRef.current;
 
-      // Update and draw particles
-      const particles = particlesRef.current;
-      for (let i = 0; i < particles.length; i++) {
-        const p1 = particles[i];
+      for (let i = 0; i < molecules.length; i++) {
+        const m = molecules[i];
+        m.x += m.vx * speedScale;
+        m.y += m.vy * speedScale;
 
-        // Move
-        p1.x += p1.vx * speedMultiplier;
-        p1.y += p1.vy * speedMultiplier;
-
-        // Bounce walls
-        if (p1.x - p1.size < 0) {
-          p1.x = p1.size;
-          p1.vx *= -1;
-        } else if (p1.x + p1.size > width) {
-          p1.x = width - p1.size;
-          p1.vx *= -1;
-        }
-        if (p1.y - p1.size < 0) {
-          p1.y = p1.size;
-          p1.vy *= -1;
-        } else if (p1.y + p1.size > height) {
-          p1.y = height - p1.size;
-          p1.vy *= -1;
+        if (m.x <= 4) {
+          m.x = 4;
+          m.vx *= -1;
+        } else if (m.x >= width - m.size - 4) {
+          m.x = width - m.size - 4;
+          m.vx *= -1;
         }
 
-        // Check particle-particle collisions
-        for (let j = i + 1; j < particles.length; j++) {
-          const p2 = particles[j];
-          const dx = p2.x - p1.x;
-          const dy = p2.y - p1.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
+        if (m.y <= 4) {
+          m.y = 4;
+          m.vy *= -1;
+        } else if (m.y >= height - m.size - 4) {
+          m.y = height - m.size - 4;
+          m.vy *= -1;
+        }
 
-          if (dist < p1.size + p2.size) {
-            // Collision occurred
-            localCollisions++;
-            
-            // Elastic bounce
-            const tempVx = p1.vx;
-            const tempVy = p1.vy;
-            p1.vx = p2.vx;
-            p1.vy = p2.vy;
-            p2.vx = tempVx;
-            p2.vy = tempVy;
+        if (m.type === 'A') {
+          for (let j = 0; j < molecules.length; j++) {
+            const other = molecules[j];
+            if (other.type === 'B') {
+              const dx = m.x - other.x;
+              const dy = m.y - other.y;
+              const dist = Math.hypot(dx, dy);
 
-            // Separate overlapping particles
-            const overlap = (p1.size + p2.size - dist) / 2;
-            const nx = dx / (dist || 1);
-            const ny = dy / (dist || 1);
-            p1.x -= nx * overlap;
-            p1.y -= ny * overlap;
-            p2.x += nx * overlap;
-            p2.y += ny * overlap;
+              if (dist < m.size + other.size) {
+                const tvx = m.vx;
+                const tvy = m.vy;
+                m.vx = other.vx;
+                m.vy = other.vy;
+                other.vx = tvx;
+                other.vy = tvy;
 
-            // Is effective collision? (A + B -> Product)
-            // Probability depends on Boltzmann factor (temperature) and catalyst
-            const reactionProb = hasCatalyst ? 0.35 : (temperature >= 350 ? 0.18 : 0.05);
-
-            if (
-              ((p1.type === 'A' && p2.type === 'B') || (p1.type === 'B' && p2.type === 'A')) &&
-              Math.random() < reactionProb
-            ) {
-              localEffective++;
-              p1.type = 'PRODUCT';
-              p2.type = 'PRODUCT';
-              localProducts++;
-
-              // Draw spark effect
-              ctx.strokeStyle = '#FF69B4';
-              ctx.lineWidth = 2;
-              ctx.beginPath();
-              ctx.arc(p1.x, p1.y, 12, 0, Math.PI * 2);
-              ctx.stroke();
+                const threshold = (isCat ? 0.38 : 0.14) * speedScale;
+                if (Math.random() < threshold) {
+                  other.type = 'C';
+                  pendingHits++;
+                  flashes.push({ x: m.x, y: m.y, life: 12 });
+                }
+              }
             }
           }
         }
 
-        // Draw particle
-        ctx.save();
-        if (p1.type === 'A') {
-          ctx.fillStyle = '#00A3A3'; // Teal
-          ctx.shadowColor = '#008080';
-          ctx.shadowBlur = 4;
-        } else if (p1.type === 'B') {
-          ctx.fillStyle = '#FF69B4'; // Pink
-          ctx.shadowColor = '#FF1493';
-          ctx.shadowBlur = 4;
-        } else {
-          ctx.fillStyle = '#FFFDD0'; // Cream/Product
-          ctx.shadowColor = '#FAF7E1';
-          ctx.shadowBlur = 6;
-        }
+        if (m.type === 'A') ctx.fillStyle = '#C9B5E0';
+        else if (m.type === 'B') ctx.fillStyle = '#6061B6';
+        else ctx.fillStyle = '#FCF9EC';
 
-        // Draw sharp geometric square particle (no rounded corners)
-        ctx.fillRect(p1.x - p1.size, p1.y - p1.size, p1.size * 2, p1.size * 2);
-        ctx.restore();
+        ctx.fillRect(Math.round(m.x), Math.round(m.y), m.size, m.size);
       }
 
-      animFrameRef.current = requestAnimationFrame(render);
+      for (let i = flashes.length - 1; i >= 0; i--) {
+        const f = flashes[i];
+        ctx.strokeStyle = `rgba(252, 249, 236, ${f.life / 12})`;
+        ctx.strokeRect(Math.round(f.x - 4), Math.round(f.y - 4), 14, 14);
+        f.life--;
+        if (f.life <= 0) flashes.splice(i, 1);
+      }
+
+      animId = requestAnimationFrame(step);
     };
 
-    animFrameRef.current = requestAnimationFrame(render);
+    animId = requestAnimationFrame(step);
 
-    const statInterval = setInterval(() => {
-      setCollisionCount(prev => prev + localCollisions);
-      setEffectiveCollisionCount(prev => prev + localEffective);
-      setProductCount(prev => prev + localProducts);
-      localCollisions = 0;
-      localEffective = 0;
-      localProducts = 0;
-    }, 500);
+    const syncInterval = setInterval(() => {
+      if (pendingHits > 0) {
+        const add = pendingHits;
+        pendingHits = 0;
+        setEffectiveCollisions((prev) => prev + add);
+      }
+    }, 300);
 
     return () => {
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-      clearInterval(statInterval);
+      cancelAnimationFrame(animId);
+      clearInterval(syncInterval);
+      observer.disconnect();
     };
-  }, [temperature, hasCatalyst]);
+  }, []);
+
+  const handleReset = () => {
+    setTemp(300);
+    setConc(0.5);
+    setHasCatalyst(false);
+    createMolecules(0.5, 300);
+  };
 
   return (
-    <div className="bg-charcoal-900 text-cream border-3 border-teal p-4 sm:p-5 kinetix-shadow-dark flex flex-col justify-between space-y-4">
-      {/* Top Header of Interactive Monitor */}
-      <div className="flex items-center justify-between border-b border-charcoal-700 pb-3">
-        <div className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 bg-pink animate-pulse" />
-          <span className="font-mono text-xs font-bold tracking-wider uppercase text-teal-light">
-            SIMULATOR TEORI TUMBUKAN & LAJU
+    <div className="bg-[#00105B] text-[#FCF9EC] border-t-[1.5px] lg:border-t-0 lg:border-l-[1.5px] border-[#00105B] p-5 flex flex-col gap-3 h-full justify-between">
+      {/* Header Simulator */}
+      <div className="flex flex-wrap justify-between items-start gap-3">
+        <div className="font-mono text-[0.88rem] font-extrabold tracking-[0.04em] flex items-center gap-2">
+          <span className="w-[9px] h-[9px] bg-[#C9B5E0] inline-block" />
+          <span>SIMULATOR TEORI TUMBUKAN &amp; LAJU</span>
+        </div>
+        <div className="font-mono text-[0.7rem] text-[#C9B5E0] border border-[#C9B5E0]/45 bg-[#6061B6]/20 px-2.5 py-1">
+          CaCO₃(s) + 2HCl(aq) → CaCl₂(aq) + CO₂(g) + H₂O(l)
+        </div>
+      </div>
+
+      {/* Stage Canvas */}
+      <div className="relative h-[195px] border border-[#C9B5E0]/45 bg-[#000B42] flex flex-col">
+        <div className="absolute top-2 left-2 z-10 flex items-center gap-2.5 bg-[#00105B]/85 border border-[#C9B5E0]/40 px-2 py-1 font-mono text-[0.65rem]">
+          <span className="flex items-center gap-1">
+            <span className="w-[7px] h-[7px] bg-[#C9B5E0] inline-block" /> A: CaCO₃
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="w-[7px] h-[7px] bg-[#6061B6] inline-block" /> B: HCl
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="w-[7px] h-[7px] bg-[#FCF9EC] inline-block" /> C: CO₂
           </span>
         </div>
-        <div className="font-mono text-[11px] text-charcoal-300">
-          Reaksi: <strong className="text-cream">A + B → AB‡ → Produk</strong>
-        </div>
-      </div>
 
-      {/* Canvas Particle Chamber */}
-      <div className="relative border-2 border-teal-dark overflow-hidden bg-charcoal-900">
-        <canvas
-          ref={canvasRef}
-          width={360}
-          height={180}
-          className="w-full h-[180px] block"
-        />
+        <canvas ref={canvasRef} className="w-full h-full block" />
 
-        {/* Floating Legend Badge */}
-        <div className="absolute top-2 left-2 bg-charcoal-900/90 border border-teal-light px-2 py-1 flex items-center gap-3 font-mono text-[10px]">
-          <div className="flex items-center gap-1">
-            <span className="w-2 h-2 bg-[#00A3A3] inline-block" /> Reaktan A
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="w-2 h-2 bg-pink inline-block" /> Reaktan B
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="w-2 h-2 bg-cream inline-block" /> Produk C
-          </div>
-        </div>
-
-        {/* Catalyst state indicator */}
-        <div className="absolute bottom-2 right-2 font-mono text-[10px] bg-charcoal-900/90 border border-charcoal-600 px-2 py-0.5">
-          {hasCatalyst ? (
-            <span className="text-pink font-bold">⚡ Katalis AKTIF (Ea ↓ 50%)</span>
-          ) : (
-            <span className="text-charcoal-300">Katalis Non-Aktif</span>
-          )}
-        </div>
-      </div>
-
-      {/* Real-time Kinetics Metrics */}
-      <div className="grid grid-cols-3 gap-2 font-mono text-center">
-        <div className="bg-charcoal-800 border border-teal-dark p-2">
-          <div className="text-[10px] text-charcoal-300 uppercase">Energi Aktivasi (Ea)</div>
-          <div className="text-sm font-bold text-pink">{activeEa} kJ/mol</div>
-        </div>
-        <div className="bg-charcoal-800 border border-teal-dark p-2">
-          <div className="text-[10px] text-charcoal-300 uppercase">Tumbukan Efektif</div>
-          <div className="text-sm font-bold text-teal-light">{effectiveCollisionCount}</div>
-        </div>
-        <div className="bg-charcoal-800 border border-teal-dark p-2">
-          <div className="text-[10px] text-charcoal-300 uppercase">Laju Reaksi (v)</div>
-          <div className="text-sm font-bold text-cream">{calculatedRate} <span className="text-[10px]">M/s</span></div>
-        </div>
-      </div>
-
-      {/* Interactive Controls */}
-      <div className="space-y-3 pt-1 border-t border-charcoal-700">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {/* Suhu Slider */}
-          <div className="space-y-1">
-            <div className="flex justify-between font-mono text-xs">
-              <span className="text-charcoal-300 flex items-center gap-1">
-                <Flame className="w-3.5 h-3.5 text-pink" /> Suhu (T):
-              </span>
-              <span className="font-bold text-teal-light">{temperature} K ({(temperature - 273)}°C)</span>
-            </div>
-            <input
-              type="range"
-              min={280}
-              max={400}
-              step={10}
-              value={temperature}
-              onChange={(e) => setTemperature(Number(e.target.value))}
-              className="w-full accent-teal h-1.5 bg-charcoal-700 cursor-pointer"
-            />
-          </div>
-
-          {/* Konsentrasi Slider */}
-          <div className="space-y-1">
-            <div className="flex justify-between font-mono text-xs">
-              <span className="text-charcoal-300 flex items-center gap-1">
-                <Gauge className="w-3.5 h-3.5 text-teal" /> Konsentrasi [A]:
-              </span>
-              <span className="font-bold text-teal-light">{concentration.toFixed(1)} M</span>
-            </div>
-            <input
-              type="range"
-              min={0.5}
-              max={2.5}
-              step={0.5}
-              value={concentration}
-              onChange={(e) => setConcentration(Number(e.target.value))}
-              className="w-full accent-pink h-1.5 bg-charcoal-700 cursor-pointer"
-            />
-          </div>
-        </div>
-
-        {/* Buttons: Toggle Catalyst & Reset */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setHasCatalyst(!hasCatalyst)}
-            className={`flex-1 py-1.5 px-3 text-xs font-mono font-bold uppercase transition-all flex items-center justify-center gap-1.5 border-2 ${
-              hasCatalyst
-                ? 'bg-pink text-charcoal-900 border-cream shadow-brutal-teal-sm'
-                : 'bg-teal-dark text-cream border-teal-light hover:border-pink'
+        <div
+          className={`absolute bottom-2 right-2 z-10 border border-[#C9B5E0]/45 px-2 py-0.5 font-mono text-[0.65rem] ${hasCatalyst
+              ? 'bg-[#6061B6] text-[#FCF9EC] font-bold'
+              : 'bg-[#00105B]/85 text-[#C9B5E0]'
             }`}
-          >
-            <Zap className="w-3.5 h-3.5" />
-            {hasCatalyst ? 'Matikan Katalis' : 'Tambahkan Katalis (↓ Ea)'}
-          </button>
-
-          <button
-            type="button"
-            onClick={initParticles}
-            className="p-1.5 bg-charcoal-800 border-2 border-charcoal-600 hover:border-teal text-cream"
-            title="Reset Partikel Reaktan"
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
+        >
+          {hasCatalyst ? 'Katalis Aktif (-25 kJ/mol)' : 'Katalis Non-Aktif'}
         </div>
+      </div>
+
+      {/* Metrik 3 Kolom */}
+      <div className="grid grid-cols-3 gap-2 font-mono">
+        <div className="border border-[#C9B5E0]/40 bg-[#6061B6]/15 px-2.5 py-2 text-center">
+          <span className="block text-[0.62rem] text-[#C9B5E0] uppercase mb-0.5">
+            Energi Aktivasi (Ea)
+          </span>
+          <span className="text-[0.95rem] font-extrabold text-[#FCF9EC]">
+            {ea} kJ/mol
+          </span>
+        </div>
+        <div className="border border-[#C9B5E0]/40 bg-[#6061B6]/15 px-2.5 py-2 text-center">
+          <span className="block text-[0.62rem] text-[#C9B5E0] uppercase mb-0.5">
+            Tumbukan Efektif
+          </span>
+          <span className="text-[0.95rem] font-extrabold text-[#FCF9EC]">
+            {effectiveCollisions}
+          </span>
+        </div>
+        <div className="border border-[#C9B5E0]/40 bg-[#6061B6]/15 px-2.5 py-2 text-center">
+          <span className="block text-[0.62rem] text-[#C9B5E0] uppercase mb-0.5">
+            Laju Reaksi (v)
+          </span>
+          <span className="text-[0.95rem] font-extrabold text-[#FCF9EC]">
+            {rate} M/s
+          </span>
+        </div>
+      </div>
+
+      {/* Kontrol Slider */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 border border-[#C9B5E0]/40 px-3 py-2.5 font-mono">
+        <div>
+          <label className="flex justify-between text-[0.7rem] text-[#C9B5E0] mb-1.5">
+            <span>Suhu (T)</span>
+            <span>
+              {temp} K ({temp - 273}°C)
+            </span>
+          </label>
+          <input
+            type="range"
+            min={273}
+            max={473}
+            value={temp}
+            onChange={(e) => setTemp(Number(e.target.value))}
+            className="w-full accent-[#C9B5E0] cursor-pointer"
+          />
+        </div>
+
+        <div>
+          <label className="flex justify-between text-[0.7rem] text-[#C9B5E0] mb-1.5">
+            <span>Konsentrasi [M]</span>
+            <span>{conc.toFixed(1)} M</span>
+          </label>
+          <input
+            type="range"
+            min={0.1}
+            max={2.0}
+            step={0.1}
+            value={conc}
+            onChange={(e) => setConc(Number(e.target.value))}
+            className="w-full accent-[#C9B5E0] cursor-pointer"
+          />
+        </div>
+      </div>
+
+      {/* Tombol Katalis & Reset */}
+      <div className="grid grid-cols-[1fr_42px] gap-2 font-mono">
+        <button
+          type="button"
+          onClick={() => setHasCatalyst((prev) => !prev)}
+          className="bg-[#6061B6] hover:bg-[#C9B5E0] text-[#FCF9EC] hover:text-[#00105B] border border-[#C9B5E0] py-2 px-3 text-[0.72rem] font-bold uppercase tracking-[0.04em] cursor-pointer transition-colors"
+        >
+          {hasCatalyst ? '✓ Katalis Aktif (Ea Turun)' : '+ Tambahkan Katalis (-Ea)'}
+        </button>
+        <button
+          type="button"
+          onClick={handleReset}
+          title="Reset Simulasi"
+          className="bg-[#6061B6] hover:bg-[#C9B5E0] text-[#FCF9EC] hover:text-[#00105B] border border-[#C9B5E0] py-2 text-[0.85rem] font-bold cursor-pointer transition-colors"
+        >
+          ↻
+        </button>
       </div>
     </div>
   );

@@ -7,7 +7,7 @@ const config: Config = {
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
-    // Strictly disable rounded corners across all utilities
+    // Memastikan semua elemen tetap lancip (0px)
     borderRadius: {
       none: '0px',
       sm: '0px',
@@ -21,59 +21,75 @@ const config: Config = {
     },
     extend: {
       colors: {
-        cream: {
-          50: '#FFFEF5',
-          100: '#FFFDD0', // Classic light cream
-          200: '#FAF7E1',
-          DEFAULT: '#F5F5DC', // Main base cream
-          300: '#EFECCE',
-          400: '#E4DFB5',
-          card: '#FAF9EE',
-          dark: '#E2DDB2',
+        navy: {
+          DEFAULT: '#00105B',
+          deep: '#000B42',
         },
+        indigo: {
+          DEFAULT: '#6061B6',
+        },
+        lavender: {
+          DEFAULT: '#C9B5E0',
+        },
+        cream: {
+          50: '#FCF9EC',
+          100: '#FCF9EC',
+          200: '#FCF9EC',
+          DEFAULT: '#FCF9EC',
+          300: '#F3EFE0',
+          400: '#E5DFC8',
+          card: '#FCF9EC',
+          dark: '#E5DFC8',
+        },
+        // Alias kompatibilitas untuk halaman sub-modul yang sudah ada
         teal: {
-          DEFAULT: '#008080', // Primary teal
-          light: '#00A3A3',
-          dark: '#005959',   // Deep action teal
-          deep: '#003D3D',
-          hover: '#006E6E',
-          soft: '#E0F2F1',
+          DEFAULT: '#6061B6',
+          light: '#C9B5E0',
+          dark: '#00105B',
+          deep: '#00105B',
+          hover: '#00105B',
+          soft: '#EFEBF7',
         },
         pink: {
-          DEFAULT: '#FF69B4', // Hot pink accent
-          light: '#FFC0CB',   // Soft pink
-          soft: '#FFE4E8',
-          hover: '#FF1493',   // Deep active pink
-          glow: 'rgba(255, 105, 180, 0.25)',
+          DEFAULT: '#C9B5E0',
+          light: '#DDD0EC',
+          soft: '#F4EFFA',
+          hover: '#6061B6',
+          glow: 'rgba(201, 181, 224, 0.28)',
         },
         charcoal: {
-          900: '#111818',
-          800: '#1D2A2A',
-          700: '#2C3E3E',
-          600: '#405454',
-          500: '#5F7575',
-          300: '#94A6A6',
-          100: '#D5DFDF',
-        }
+          900: '#00105B',
+          800: '#0A1C6E',
+          700: '#1D2F85',
+          600: '#354596',
+          500: '#5361A8',
+          300: '#9BA3CC',
+          100: '#D8DCF0',
+        },
       },
       boxShadow: {
-        'brutal-teal': '4px 4px 0px #005959',
-        'brutal-teal-sm': '2px 2px 0px #005959',
-        'brutal-teal-lg': '6px 6px 0px #003D3D',
-        'brutal-pink': '4px 4px 0px #FF69B4',
-        'brutal-pink-sm': '2px 2px 0px #FF69B4',
-        'brutal-dark': '4px 4px 0px #111818',
-        'brutal-hover': '1px 1px 0px #005959',
+        'brutal-navy': '6px 6px 0px #00105B',
+        'brutal-navy-md': '5px 5px 0px #00105B',
+        'brutal-navy-sm': '3px 3px 0px #00105B',
+        'brutal-teal': '5px 5px 0px #00105B',
+        'brutal-teal-sm': '3px 3px 0px #00105B',
+        'brutal-teal-lg': '6px 6px 0px #00105B',
+        'brutal-pink': '4px 4px 0px #6061B6',
+        'brutal-pink-sm': '2px 2px 0px #6061B6',
+        'brutal-dark': '5px 5px 0px #00105B',
+        'brutal-hover': '2px 2px 0px #00105B',
       },
       fontFamily: {
-        mono: ['JetBrains Mono', 'Courier New', 'monospace'],
-        sans: ['Space Grotesk', 'Inter', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-jetbrains-mono)', 'JetBrains Mono', 'monospace'],
+        sans: ['var(--font-inter)', 'Inter', 'system-ui', 'sans-serif'],
       },
       borderWidth: {
+        '1.5': '1.5px',
         '3': '3px',
-      }
+      },
     },
   },
   plugins: [],
 };
+
 export default config;

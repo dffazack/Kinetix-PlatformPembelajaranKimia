@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ContentBlock } from '@/lib/types';
 import FillBlankBlock from './FillBlankBlock';
 import ParagraphEssayBlock from './ParagraphEssayBlock';
+import EvaluationQuiz from '../evaluation/EvaluationQuiz';
 import { FlaskConical, AlertCircle, Info, Lightbulb, Binary, ExternalLink, Play } from 'lucide-react';
 import { getYouTubeEmbedUrl } from '@/lib/utils';
 
@@ -159,6 +160,24 @@ export default function ContentBlockRenderer({ block, lessonId }: ContentBlockRe
 
     case 'paragraph_essay':
       return <ParagraphEssayBlock block={block} lessonId={lessonId} />;
+
+    case 'diagnostic_test':
+      return (
+        <EvaluationQuiz
+          lessonId={lessonId}
+          lessonTitle={block.content || 'Tes Diagnostik (Pre-Test)'}
+          testType="PRE_TEST"
+        />
+      );
+
+    case 'evaluation_test':
+      return (
+        <EvaluationQuiz
+          lessonId={lessonId}
+          lessonTitle={block.content || 'Tes Evaluasi (Post-Test)'}
+          testType="POST_TEST"
+        />
+      );
 
     case 'experiment_cta': {
       const expType = block.metadata?.experimentType || 'FACTORS_REACTION';

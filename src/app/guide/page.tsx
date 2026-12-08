@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
+import guruImg from '@/components/picture/guru.png';
 import { useSearchParams } from 'next/navigation';
 import {
   BookOpen,
@@ -65,15 +66,34 @@ function GuideContent() {
           </Link>
         </div>
 
+        {/* Periodic Elements Accent */}
+        <div className="flex flex-wrap items-center gap-1.5 mt-4 pt-4 border-t border-charcoal-200">
+          <span className="font-mono text-[10px] text-charcoal-500 font-bold mr-1">Elemen Kunci:</span>
+          {[
+            { symbol: 'Fe', name: 'Besi', num: '26', color: 'border-teal-dark text-teal-dark' },
+            { symbol: 'Ca', name: 'Kalsium', num: '20', color: 'border-pink text-pink-hover' },
+            { symbol: 'C', name: 'Karbon', num: '6', color: 'border-charcoal-900 text-charcoal-900' },
+            { symbol: 'H', name: 'Hidrogen', num: '1', color: 'border-teal text-teal-deep' },
+            { symbol: 'O', name: 'Oksigen', num: '8', color: 'border-pink text-pink-hover' },
+            { symbol: 'N', name: 'Nitrogen', num: '7', color: 'border-teal-dark text-teal-dark' },
+            { symbol: 'Mn', name: 'Mangan', num: '25', color: 'border-charcoal-900 text-charcoal-900' },
+          ].map((el) => (
+            <div key={el.symbol} className={`w-10 h-10 border-2 ${el.color} bg-cream flex flex-col items-center justify-center text-center`} title={el.name}>
+              <div className="text-[8px] leading-none text-charcoal-400">{el.num}</div>
+              <div className={`text-sm font-extrabold font-mono leading-none ${el.color.split(' ')[1]}`}>{el.symbol}</div>
+              <div className="text-[7px] leading-none text-charcoal-500">{el.name}</div>
+            </div>
+          ))}
+        </div>
+
         {/* Navigation Tabs */}
         <div className="grid grid-cols-3 gap-2 mt-6 border-t-2 border-teal/20 pt-6 font-mono text-xs font-bold uppercase">
           <button
             onClick={() => setActiveTab('student')}
-            className={`py-3 px-2 sm:px-4 border-2 transition-all flex items-center justify-center gap-2 text-center ${
-              activeTab === 'student'
+            className={`py-3 px-2 sm:px-4 border-2 transition-all flex items-center justify-center gap-2 text-center ${activeTab === 'student'
                 ? 'bg-teal text-white border-teal-deep shadow-brutal-dark font-extrabold'
                 : 'bg-cream text-charcoal-700 border-charcoal-300 hover:border-teal hover:text-teal'
-            }`}
+              }`}
           >
             <GraduationCap className="w-4 h-4" />
             <span>Panduan Siswa</span>
@@ -81,11 +101,10 @@ function GuideContent() {
 
           <button
             onClick={() => setActiveTab('teacher')}
-            className={`py-3 px-2 sm:px-4 border-2 transition-all flex items-center justify-center gap-2 text-center ${
-              activeTab === 'teacher'
+            className={`py-3 px-2 sm:px-4 border-2 transition-all flex items-center justify-center gap-2 text-center ${activeTab === 'teacher'
                 ? 'bg-pink text-charcoal-900 border-charcoal-900 shadow-brutal-dark font-extrabold'
                 : 'bg-cream text-charcoal-700 border-charcoal-300 hover:border-pink hover:text-pink-hover'
-            }`}
+              }`}
           >
             <Shield className="w-4 h-4" />
             <span>Panduan Guru</span>
@@ -93,11 +112,10 @@ function GuideContent() {
 
           <button
             onClick={() => setActiveTab('profile')}
-            className={`py-3 px-2 sm:px-4 border-2 transition-all flex items-center justify-center gap-2 text-center ${
-              activeTab === 'profile'
+            className={`py-3 px-2 sm:px-4 border-2 transition-all flex items-center justify-center gap-2 text-center ${activeTab === 'profile'
                 ? 'bg-charcoal-900 text-cream border-charcoal-900 shadow-brutal-dark font-extrabold'
                 : 'bg-cream text-charcoal-700 border-charcoal-300 hover:border-charcoal-900 hover:text-charcoal-900'
-            }`}
+              }`}
           >
             <UserCheck className="w-4 h-4 text-teal-light" />
             <span>Profil Pengajar</span>
@@ -153,6 +171,24 @@ function GuideContent() {
                 <p className="text-charcoal-600 font-sans text-xs">
                   Kerjakan kuis formatif di akhir modul. Nilai dan umpan balik otomatis tersimpan di Dashboard Siswa dan terkirim ke Guru.
                 </p>
+              </div>
+            </div>
+
+            {/* Chemical Reactions Learned Strip */}
+            <div className="border-t border-teal/20 pt-4 mt-2">
+              <div className="font-mono text-[10px] text-teal-dark font-bold uppercase mb-2">Reaksi Kimia yang Dipelajari:</div>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { formula: '4Fe + 3O₂ → 2Fe₂O₃', label: 'Perkaratan (KB 1)' },
+                  { formula: 'CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂', label: 'Luas Permukaan (KB 2)' },
+                  { formula: '2H₂O₂ → 2H₂O + O₂', label: 'Katalis MnO₂ (KB 4)' },
+                  { formula: 'N₂ + 3H₂ ⇌ 2NH₃', label: 'Haber-Bosch (KB 5)' },
+                ].map((rxn) => (
+                  <div key={rxn.formula} className="bg-cream border border-teal-dark/50 px-2 py-1 font-mono text-[9px] space-y-0">
+                    <div className="font-bold text-charcoal-900">{rxn.formula}</div>
+                    <div className="text-charcoal-500">{rxn.label}</div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -371,7 +407,7 @@ function GuideContent() {
             <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
               {/* Avatar Box */}
               <div className="w-32 h-32 bg-teal border-3 border-charcoal-900 shadow-brutal-pink flex flex-col items-center justify-center text-cream shrink-0 text-center p-2">
-                <span className="text-4xl">👩‍🏫</span>
+                <img src={guruImg.src} className="w-full h-full object-cover" alt="Foto Guru" />
                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest mt-1 text-cream/90">
                   PENGAJAR
                 </span>

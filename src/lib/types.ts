@@ -18,12 +18,14 @@ export type ContentBlockType =
   | 'video' 
   | 'fill_blank' 
   | 'experiment_cta'
-  | 'paragraph_essay';
+  | 'paragraph_essay'
+  | 'diagnostic_test'
+  | 'evaluation_test';
 
 export interface ContentBlock {
   id: string;
   type: ContentBlockType;
-  content: string; // Markdown / text / URL / JSON string
+  content: string; // Markdown / text / URL / JSON string / Test title
   metadata?: {
     caption?: string;
     variant?: 'info' | 'warning' | 'tip' | 'formula';
@@ -60,6 +62,28 @@ export type SimulationType =
   | 'INDUSTRIAL_KINETICS'
   | 'CONCENTRATION_TIME';
 
+export type LessonTabType = 'MATERIAL' | 'DISCUSSION' | 'EVALUATION' | 'CUSTOM';
+
+export interface LessonTab {
+  id: string;
+  orderIndex: number;
+  title: string;
+  subtitle?: string;
+  type: LessonTabType;
+  contentBlocks?: ContentBlock[];
+}
+
+export interface DiscussionMessage {
+  id: string;
+  lessonId: string;
+  userId: string;
+  userName: string;
+  userRole: UserRole;
+  userAvatar?: string;
+  content: string;
+  timestamp: string;
+}
+
 export interface Lesson {
   id: string;
   orderNumber: number; // 1 to 5 (Pertemuan 1 - 5)
@@ -75,6 +99,7 @@ export interface Lesson {
   hasSimulation?: boolean;
   reflectionPrompts?: string[];
   contentBlocks: ContentBlock[];
+  tabs?: LessonTab[];
 }
 
 export type LearningStage = 'PRE_TEST' | 'ORIENTATION' | 'SIMULATION' | 'POST_TEST' | 'REFLECTION';
@@ -89,6 +114,8 @@ export interface StudentResult {
   postTestScore?: number; // 0 - 100
   nGain?: number; // (Post - Pre) / (100 - Pre)
   score: number; // for general/backward compatibility
+  teacherScore?: number; // Nilai manual / tugas / esai dari guru (0 - 100)
+  teacherFeedback?: string; // Catatan evaluasi dari guru
   correctCount?: number;
   totalQuestions?: number;
   preAnswers?: Record<string, string>; // questionId -> studentAnswer

@@ -43,7 +43,11 @@ export default function StudentDashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 font-mono text-xs">
+          <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
+            <Link href="/student/grades" className="kinetix-btn-secondary py-2.5 px-4 text-xs">
+              <Award className="w-4 h-4" />
+              Lihat Rapor Nilai
+            </Link>
             <Link href="/modules" className="kinetix-btn-primary py-2.5 px-4 text-xs">
               <BookOpen className="w-4 h-4" />
               Lanjutkan Belajar Pertemuan

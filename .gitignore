@@ -39,3 +39,5 @@ next-env.d.ts
 # SQLite / Prisma
 *.db
 *.db-journal
+
+__pycache__/

@@ -1,7 +1,17 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { Lesson, Question, StudentResult, ContentBlock, LearningStage, QuestionTestType } from '@/lib/types';
+import {
+  Lesson,
+  Question,
+  StudentResult,
+  ContentBlock,
+  LearningStage,
+  QuestionTestType,
+  LessonTab,
+  DiscussionMessage,
+  UserRole,
+} from '@/lib/types';
 import { PBL_LESSONS, PBL_QUESTIONS, INITIAL_STUDENT_RESULTS } from '@/lib/data/pblCurriculumData';
 import { StorageService } from '@/lib/storage';
 
@@ -44,11 +54,41 @@ interface DataContextType {
     answerText: string
   ) => Promise<void>;
   getParagraphAnswer: (studentId: string, lessonId: string, blockId: string) => string;
+  submitTeacherGrade: (
+    studentId: string,
+    studentName: string,
+    studentEmail: string,
+    lessonId: string,
+    teacherScore: number | null,
+    teacherFeedback: string
+  ) => Promise<void>;
   // Teacher KB management:
+  addLesson: (lessonData: Partial<Lesson>) => Promise<Lesson>;
+  deleteLesson: (lessonId: string) => Promise<void>;
   updateLesson: (lesson: Lesson) => Promise<void>;
-  addContentBlock: (lessonId: string, block: ContentBlock) => Promise<void>;
-  updateContentBlock: (lessonId: string, block: ContentBlock) => Promise<void>;
-  deleteContentBlock: (lessonId: string, blockId: string) => Promise<void>;
+  getLessonTabs: (lesson: Lesson) => LessonTab[];
+  addLessonTab: (lessonId: string, tab: LessonTab) => Promise<void>;
+  updateLessonTab: (lessonId: string, tab: LessonTab) => Promise<void>;
+  deleteLessonTab: (lessonId: string, tabId: string) => Promise<void>;
+  addContentBlock: (lessonId: string, block: ContentBlock, tabId?: string) => Promise<void>;
+  updateContentBlock: (lessonId: string, block: ContentBlock, tabId?: string) => Promise<void>;
+  deleteContentBlock: (lessonId: string, blockId: string, tabId?: string) => Promise<void>;
+  moveContentBlock: (
+    lessonId: string,
+    blockId: string,
+    direction: 'up' | 'down',
+    tabId?: string
+  ) => Promise<void>;
+  saveQuestion: (question: Question) => Promise<void>;
+  deleteQuestion: (questionId: string) => Promise<void>;
+  // Discussion:
+  discussions: Record<string, DiscussionMessage[]>;
+  addDiscussionMessage: (
+    lessonId: string,
+    message: { userId: string; userName: string; userRole: UserRole; content: string }
+  ) => void;
+  getDiscussionsForLesson: (lessonId: string) => DiscussionMessage[];
+  // Utility:
   saveFillBlankAnswer: (studentId: string, blankId: string, text: string) => void;
   getFillBlankAnswer: (studentId: string, blankId: string) => string;
   resetToDefault: () => void;
@@ -56,6 +96,23 @@ interface DataContextType {
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
+
+function reorderAndNormalizeTabs(existingTabs: LessonTab[], targetTab: LessonTab): LessonTab[] {
+  const others = existingTabs
+    .filter((t) => t.id !== targetTab.id)
+    .sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
+
+  const desiredOrder = Number(targetTab.orderIndex) || others.length + 1;
+  const insertIdx = Math.max(0, Math.min(others.length, desiredOrder - 1));
+
+  const merged = [...others];
+  merged.splice(insertIdx, 0, targetTab);
+
+  return merged.map((t, idx) => ({
+    ...t,
+    orderIndex: idx + 1,
+  }));
+}
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
   const [lessons, setLessons] = useState<Lesson[]>(PBL_LESSONS);
@@ -65,7 +122,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const fetchDatabaseData = useCallback(async () => {
     try {
-      // 1. Fetch Lessons
       const resLessons = await fetch('/api/lessons');
       if (resLessons.ok) {
         const data = await resLessons.json();
@@ -74,7 +130,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // 2. Fetch Questions
       const resQuestions = await fetch('/api/questions');
       if (resQuestions.ok) {
         const data = await resQuestions.json();
@@ -83,7 +138,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // 3. Fetch Results
       const resResults = await fetch('/api/results');
       if (resResults.ok) {
         const data = await resResults.json();
@@ -114,13 +168,19 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const getStudentResultForLesson = (studentId: string, lessonId: string): StudentResult | undefined => {
+  const getStudentResultForLesson = (
+    studentId: string,
+    lessonId: string
+  ): StudentResult | undefined => {
     return results.find((r) => r.studentId === studentId && r.lessonId === lessonId);
   };
 
-  const isStageUnlocked = (studentId: string | undefined, lessonId: string, stage: LearningStage): boolean => {
+  const isStageUnlocked = (
+    studentId: string | undefined,
+    lessonId: string,
+    stage: LearningStage
+  ): boolean => {
     if (!studentId) {
-      // Guest can view pre-test only by default
       return stage === 'PRE_TEST';
     }
     const res = getStudentResultForLesson(studentId, lessonId);
@@ -128,15 +188,15 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
     switch (stage) {
       case 'PRE_TEST':
-        return true; // Always unlocked
+        return true;
       case 'ORIENTATION':
-        return stages.includes('PRE_TEST'); // Unlocked once Pre-test is done
+        return stages.includes('PRE_TEST');
       case 'SIMULATION':
-        return stages.includes('ORIENTATION') && stages.includes('PRE_TEST'); // Unlocked once Orientation is read/watched
+        return stages.includes('ORIENTATION') && stages.includes('PRE_TEST');
       case 'POST_TEST':
-        return stages.includes('SIMULATION') && stages.includes('PRE_TEST'); // Unlocked once Simulation is explored
+        return stages.includes('SIMULATION') && stages.includes('PRE_TEST');
       case 'REFLECTION':
-        return stages.includes('POST_TEST'); // Unlocked once Post-test is submitted
+        return stages.includes('POST_TEST');
       default:
         return false;
     }
@@ -157,7 +217,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         correct += 1;
       }
     });
-    const calculatedScore = preQuestions.length > 0 ? Math.round((correct / preQuestions.length) * 100) : 0;
+    const calculatedScore =
+      preQuestions.length > 0 ? Math.round((correct / preQuestions.length) * 100) : 0;
 
     let updatedResult: StudentResult = {
       id: `res-${Date.now()}`,
@@ -207,7 +268,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           ...copy[idx],
           preTestScore: calculatedScore,
           preAnswers: answers,
-          stagesCompleted: Array.from(new Set([...(copy[idx].stagesCompleted || []), 'PRE_TEST' as LearningStage])),
+          stagesCompleted: Array.from(
+            new Set([...(copy[idx].stagesCompleted || []), 'PRE_TEST' as LearningStage])
+          ),
         };
         return copy;
       }
@@ -236,7 +299,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       const idx = prev.findIndex((r) => r.studentId === studentId && r.lessonId === lessonId);
       if (idx >= 0) {
         const copy = [...prev];
-        const stages = Array.from(new Set([...(copy[idx].stagesCompleted || []), 'ORIENTATION' as LearningStage]));
+        const stages = Array.from(
+          new Set([...(copy[idx].stagesCompleted || []), 'ORIENTATION' as LearningStage])
+        );
         copy[idx] = { ...copy[idx], stagesCompleted: stages };
         return copy;
       }
@@ -263,7 +328,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       const idx = prev.findIndex((r) => r.studentId === studentId && r.lessonId === lessonId);
       if (idx >= 0) {
         const copy = [...prev];
-        const stages = Array.from(new Set([...(copy[idx].stagesCompleted || []), 'SIMULATION' as LearningStage]));
+        const stages = Array.from(
+          new Set([...(copy[idx].stagesCompleted || []), 'SIMULATION' as LearningStage])
+        );
         copy[idx] = { ...copy[idx], stagesCompleted: stages };
         return copy;
       }
@@ -286,12 +353,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         correct += 1;
       }
     });
-    const calculatedPostScore = postQuestions.length > 0 ? Math.round((correct / postQuestions.length) * 100) : 0;
+    const calculatedPostScore =
+      postQuestions.length > 0 ? Math.round((correct / postQuestions.length) * 100) : 0;
 
     const existing = getStudentResultForLesson(studentId, lessonId);
     const preScore = existing?.preTestScore ?? 0;
 
-    // N-Gain Calculation: (Post - Pre) / (100 - Pre)
     let calculatedGain = 0;
     if (preScore >= 100) {
       calculatedGain = calculatedPostScore >= 100 ? 1 : 0;
@@ -313,7 +380,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       nGain: calculatedGain,
       score: calculatedPostScore,
       postAnswers: answers,
-      stagesCompleted: Array.from(new Set([...(existing?.stagesCompleted || []), 'POST_TEST' as LearningStage])),
+      stagesCompleted: Array.from(
+        new Set([...(existing?.stagesCompleted || []), 'POST_TEST' as LearningStage])
+      ),
     };
 
     try {
@@ -379,7 +448,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         copy[idx] = {
           ...copy[idx],
           reflectionAnswers,
-          stagesCompleted: Array.from(new Set([...(copy[idx].stagesCompleted || []), 'REFLECTION' as LearningStage])),
+          stagesCompleted: Array.from(
+            new Set([...(copy[idx].stagesCompleted || []), 'REFLECTION' as LearningStage])
+          ),
         };
         return copy;
       }
@@ -426,7 +497,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         };
         return copy;
       }
-      // Create a stub result entry if none exists
       const stub = {
         id: `res-para-${Date.now()}`,
         studentId,
@@ -450,6 +520,302 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     return result?.paragraphAnswers?.[blockId] || '';
   };
 
+  const submitTeacherGrade = async (
+    studentId: string,
+    studentName: string,
+    studentEmail: string,
+    lessonId: string,
+    teacherScore: number | null,
+    teacherFeedback: string
+  ) => {
+    let serverResult: StudentResult | null = null;
+    try {
+      const res = await fetch('/api/results', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'TEACHER_GRADE',
+          studentId,
+          studentName,
+          studentEmail,
+          lessonId,
+          teacherScore,
+          teacherFeedback,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && data.result) {
+          serverResult = data.result;
+        }
+      }
+    } catch (e) {
+      console.warn('Saving teacher grade to server failed:', e);
+    }
+
+    const normalizedScore =
+      teacherScore === null || Number.isNaN(teacherScore)
+        ? undefined
+        : Math.max(0, Math.min(100, Math.round(teacherScore * 100) / 100));
+    const normalizedFeedback = teacherFeedback.trim() || undefined;
+
+    setResults((prev) => {
+      const idx = prev.findIndex((r) => r.studentId === studentId && r.lessonId === lessonId);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = serverResult || {
+          ...copy[idx],
+          teacherScore: normalizedScore,
+          teacherFeedback: normalizedFeedback,
+          updatedAt: new Date().toISOString(),
+        };
+        return copy;
+      }
+      return [
+        serverResult || {
+          id: `res-grade-${Date.now()}`,
+          studentId,
+          studentName,
+          studentEmail,
+          lessonId,
+          preTestScore: 0,
+          postTestScore: 0,
+          nGain: 0,
+          score: 0,
+          teacherScore: normalizedScore,
+          teacherFeedback: normalizedFeedback,
+          stagesCompleted: [],
+          completedAt: new Date().toISOString(),
+        },
+        ...prev,
+      ];
+    });
+  };
+
+  // Discussion state with realistic seed
+  const INITIAL_DISCUSSIONS: Record<string, DiscussionMessage[]> = {
+    'kb-1': [
+      {
+        id: 'd1',
+        lessonId: 'kb-1',
+        userId: 't-1',
+        userName: 'Friska Farah Faridah',
+        userRole: 'TEACHER',
+        userAvatar: '👩‍🏫',
+        content:
+          'Selamat datang di forum diskusi KB 1! Coba diskusikan mengapa perkaratan besi butuh waktu berbulan-bulan, sedangkan ledakan debu terjadi dalam milidetik?',
+        timestamp: '10:00 AM',
+      },
+      {
+        id: 'd2',
+        lessonId: 'kb-1',
+        userId: 's-1',
+        userName: 'Ahmad Fauzan',
+        userRole: 'STUDENT',
+        userAvatar: '👨‍🎓',
+        content:
+          'Izin Bu, menurut saya ini berkaitan dengan luas bidang sentuh partikel dan frekuensi tumbukan efektif partikel reaktan terhadap oksigen di udara!',
+        timestamp: '10:05 AM',
+      },
+    ],
+    'kb-2': [
+      {
+        id: 'd3',
+        lessonId: 'kb-2',
+        userId: 't-1',
+        userName: 'Dra. Siti Rahmawati, M.Pd.',
+        userRole: 'TEACHER',
+        userAvatar: '👩‍🏫',
+        content:
+          'Pada KB 2 kita menguji marmer CaCO₃ vs HCl. Apa yang terjadi dengan frekuensi tumbukan ketika marmer ditumbuk menjadi serbuk halus?',
+        timestamp: '09:15 AM',
+      },
+    ],
+  };
+
+  const [discussions, setDiscussions] = useState<Record<string, DiscussionMessage[]>>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('kinetix_discussions');
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+    }
+    return INITIAL_DISCUSSIONS;
+  });
+
+  const addDiscussionMessage = (
+    lessonId: string,
+    message: { userId: string; userName: string; userRole: UserRole; content: string }
+  ) => {
+    const newMsg: DiscussionMessage = {
+      id: `disc-${Date.now()}`,
+      lessonId,
+      userId: message.userId,
+      userName: message.userName,
+      userRole: message.userRole,
+      userAvatar: message.userRole === 'TEACHER' ? '👩‍🏫' : '👨‍🎓',
+      content: message.content,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    setDiscussions((prev) => {
+      const updated = {
+        ...prev,
+        [lessonId]: [...(prev[lessonId] || []), newMsg],
+      };
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('kinetix_discussions', JSON.stringify(updated));
+      }
+      return updated;
+    });
+  };
+
+  const getDiscussionsForLesson = (lessonId: string): DiscussionMessage[] => {
+    return discussions[lessonId] || INITIAL_DISCUSSIONS[lessonId] || [];
+  };
+
+  const getLessonTabs = (lesson: Lesson): LessonTab[] => {
+    if (lesson.tabs && lesson.tabs.length > 0) {
+      return [...lesson.tabs].sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
+    }
+    return [
+      {
+        id: 'tab-material',
+        orderIndex: 1,
+        title: 'Material',
+        subtitle: 'Materi & Eksplorasi Konsep',
+        type: 'MATERIAL',
+        contentBlocks: lesson.contentBlocks,
+      },
+      {
+        id: 'tab-discussion',
+        orderIndex: 2,
+        title: 'Discussion',
+        subtitle: 'Ruang Diskusi & Tanya Jawab Kelas',
+        type: 'DISCUSSION',
+      },
+      {
+        id: 'tab-evaluation',
+        orderIndex: 3,
+        title: 'Evaluation',
+        subtitle: 'Asesmen Formatif',
+        type: 'EVALUATION',
+      },
+    ];
+  };
+
+  const addLesson = async (lessonData: Partial<Lesson>): Promise<Lesson> => {
+    const nextOrder = lessons.length > 0 ? Math.max(...lessons.map((l) => l.orderNumber)) + 1 : 1;
+    const newId = `kb-${nextOrder}`;
+    const newLesson: Lesson = {
+      id: newId,
+      orderNumber: nextOrder,
+      slug: `kb-${nextOrder}`,
+      title: lessonData.title || `KB ${nextOrder}: Materi Kinetika Baru`,
+      subtitle: lessonData.subtitle || 'Eksplorasi Konsep Kimia',
+      description:
+        lessonData.description || 'Pelajari konsep kinetika kimia melalui penyelidikan terstruktur.',
+      duration: lessonData.duration || '90 Menit',
+      videoUrl: lessonData.videoUrl,
+      objectives: lessonData.objectives || [
+        'Memahami konsep kinetika kimia',
+        'Menganalisis data reaksi',
+      ],
+      pblProblem:
+        lessonData.pblProblem || 'Orientasi Masalah: Diskusikan fenomena kinetika reaksi yang relevan.',
+      simulationType: lessonData.simulationType || 'COLLISION_THEORY',
+      hasSimulation: true,
+      reflectionPrompts: [
+        'Konsep baru apa yang Anda pelajari pada modul ini?',
+        'Bagaimana keterkaitan konsep ini dengan fenomena sehari-hari?',
+      ],
+      contentBlocks: lessonData.contentBlocks || [
+        {
+          id: `b-init-${Date.now()}`,
+          type: 'text',
+          content: 'Tuliskan uraian materi pembelajaran di sini.',
+        },
+      ],
+      tabs: [
+        {
+          id: 'tab-material',
+          orderIndex: 1,
+          title: 'Material',
+          subtitle: 'Materi & Eksplorasi Konsep',
+          type: 'MATERIAL',
+        },
+        {
+          id: 'tab-discussion',
+          orderIndex: 2,
+          title: 'Discussion',
+          subtitle: 'Ruang Diskusi & Tanya Jawab Kelas',
+          type: 'DISCUSSION',
+        },
+        {
+          id: 'tab-evaluation',
+          orderIndex: 3,
+          title: 'Evaluation',
+          subtitle: 'Asesmen Formatif',
+          type: 'EVALUATION',
+        },
+      ],
+    };
+
+    try {
+      await fetch('/api/lessons', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newLesson),
+      });
+    } catch (e) {
+      console.warn('API error saving new lesson:', e);
+    }
+
+    setLessons((prev) => [...prev, newLesson]);
+    return newLesson;
+  };
+
+  const deleteLesson = async (lessonId: string) => {
+    try {
+      await fetch(`/api/lessons?id=${encodeURIComponent(lessonId)}`, {
+        method: 'DELETE',
+      });
+    } catch (e) {
+      console.warn('API error deleting lesson:', e);
+    }
+    setLessons((prev) => prev.filter((l) => l.id !== lessonId));
+  };
+
+  const addLessonTab = async (lessonId: string, tab: LessonTab) => {
+    const target = lessons.find((l) => l.id === lessonId);
+    if (!target) return;
+    const currentTabs = getLessonTabs(target);
+    const updatedTabs = reorderAndNormalizeTabs(currentTabs, tab);
+    await updateLesson({ ...target, tabs: updatedTabs });
+  };
+
+  const updateLessonTab = async (lessonId: string, tab: LessonTab) => {
+    const target = lessons.find((l) => l.id === lessonId);
+    if (!target) return;
+    const currentTabs = getLessonTabs(target);
+    const updatedTabs = reorderAndNormalizeTabs(currentTabs, tab);
+    await updateLesson({ ...target, tabs: updatedTabs });
+  };
+
+  const deleteLessonTab = async (lessonId: string, tabId: string) => {
+    const target = lessons.find((l) => l.id === lessonId);
+    if (!target) return;
+    const currentTabs = getLessonTabs(target);
+    if (currentTabs.length <= 1) return;
+
+    const remaining = currentTabs
+      .filter((t) => t.id !== tabId)
+      .sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0))
+      .map((t, idx) => ({ ...t, orderIndex: idx + 1 }));
+
+    await updateLesson({ ...target, tabs: remaining });
+  };
+
   // Teacher CRUD methods
   const updateLesson = async (updatedLesson: Lesson) => {
     try {
@@ -465,34 +831,102 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     setLessons((prev) => prev.map((l) => (l.id === updatedLesson.id ? updatedLesson : l)));
   };
 
-  const addContentBlock = async (lessonId: string, block: ContentBlock) => {
+  const mutateLessonBlocks = async (
+    lessonId: string,
+    tabId: string | undefined,
+    transform: (blocks: ContentBlock[]) => ContentBlock[]
+  ) => {
     const target = lessons.find((l) => l.id === lessonId);
     if (!target) return;
-    const updated = {
+
+    const currentTabs = getLessonTabs(target);
+    const targetTab = tabId ? currentTabs.find((t) => t.id === tabId) : undefined;
+
+    if (targetTab && targetTab.type !== 'MATERIAL') {
+      const updatedTabs = currentTabs.map((t) =>
+        t.id === tabId ? { ...t, contentBlocks: transform(t.contentBlocks || []) } : t
+      );
+      await updateLesson({ ...target, tabs: updatedTabs });
+      return;
+    }
+
+    const nextMaterialBlocks = transform(target.contentBlocks);
+    const updatedTabs = currentTabs.map((t) =>
+      t.type === 'MATERIAL' ? { ...t, contentBlocks: nextMaterialBlocks } : t
+    );
+
+    await updateLesson({
       ...target,
-      contentBlocks: [...target.contentBlocks, block],
-    };
-    await updateLesson(updated);
+      contentBlocks: nextMaterialBlocks,
+      tabs: updatedTabs,
+    });
   };
 
-  const updateContentBlock = async (lessonId: string, block: ContentBlock) => {
-    const target = lessons.find((l) => l.id === lessonId);
-    if (!target) return;
-    const updated = {
-      ...target,
-      contentBlocks: target.contentBlocks.map((b) => (b.id === block.id ? block : b)),
-    };
-    await updateLesson(updated);
+  const addContentBlock = async (lessonId: string, block: ContentBlock, tabId?: string) => {
+    await mutateLessonBlocks(lessonId, tabId, (blocks) => [...blocks, block]);
   };
 
-  const deleteContentBlock = async (lessonId: string, blockId: string) => {
-    const target = lessons.find((l) => l.id === lessonId);
-    if (!target) return;
-    const updated = {
-      ...target,
-      contentBlocks: target.contentBlocks.filter((b) => b.id !== blockId),
-    };
-    await updateLesson(updated);
+  const updateContentBlock = async (lessonId: string, block: ContentBlock, tabId?: string) => {
+    await mutateLessonBlocks(lessonId, tabId, (blocks) =>
+      blocks.map((b) => (b.id === block.id ? block : b))
+    );
+  };
+
+  const deleteContentBlock = async (lessonId: string, blockId: string, tabId?: string) => {
+    await mutateLessonBlocks(lessonId, tabId, (blocks) => blocks.filter((b) => b.id !== blockId));
+  };
+
+  const moveContentBlock = async (
+    lessonId: string,
+    blockId: string,
+    direction: 'up' | 'down',
+    tabId?: string
+  ) => {
+    await mutateLessonBlocks(lessonId, tabId, (blocks) => {
+      const idx = blocks.findIndex((b) => b.id === blockId);
+      if (idx < 0) return blocks;
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= blocks.length) return blocks;
+      const copy = [...blocks];
+      const temp = copy[idx];
+      copy[idx] = copy[targetIdx];
+      copy[targetIdx] = temp;
+      return copy;
+    });
+  };
+
+  const saveQuestion = async (question: Question) => {
+    try {
+      await fetch('/api/questions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(question),
+      });
+    } catch (e) {
+      console.warn('Saving question to server failed:', e);
+    }
+
+    setQuestions((prev) => {
+      const idx = prev.findIndex((q) => q.id === question.id);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = question;
+        return copy;
+      }
+      return [...prev, question];
+    });
+  };
+
+  const deleteQuestion = async (questionId: string) => {
+    try {
+      await fetch(`/api/questions?id=${encodeURIComponent(questionId)}`, {
+        method: 'DELETE',
+      });
+    } catch (e) {
+      console.warn('Deleting question from server failed:', e);
+    }
+
+    setQuestions((prev) => prev.filter((q) => q.id !== questionId));
   };
 
   const saveFillBlankAnswer = (studentId: string, blankId: string, text: string) => {
@@ -529,10 +963,23 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         submitReflection,
         submitParagraphAnswer,
         getParagraphAnswer,
+        submitTeacherGrade,
+        addLesson,
+        deleteLesson,
         updateLesson,
+        getLessonTabs,
+        addLessonTab,
+        updateLessonTab,
+        deleteLessonTab,
         addContentBlock,
         updateContentBlock,
         deleteContentBlock,
+        moveContentBlock,
+        saveQuestion,
+        deleteQuestion,
+        discussions,
+        addDiscussionMessage,
+        getDiscussionsForLesson,
         saveFillBlankAnswer,
         getFillBlankAnswer,
         resetToDefault,

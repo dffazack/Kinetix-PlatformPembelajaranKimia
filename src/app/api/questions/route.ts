@@ -99,3 +99,29 @@ export async function POST(request: Request) {
     );
   }
 }
+
+export async function DELETE(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get('id');
+
+    if (!id) {
+      return NextResponse.json(
+        { success: false, error: 'ID soal wajib disertakan' },
+        { status: 400 }
+      );
+    }
+
+    await prisma.question.delete({
+      where: { id },
+    });
+
+    return NextResponse.json({ success: true, message: 'Soal berhasil dihapus' });
+  } catch (error) {
+    console.error('Error deleting question from DB:', error);
+    return NextResponse.json(
+      { success: false, error: 'Gagal menghapus soal dari database' },
+      { status: 500 }
+    );
+  }
+}

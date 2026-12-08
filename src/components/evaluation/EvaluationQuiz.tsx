@@ -1,11 +1,21 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import { useAuth } from '@/context/AuthContext';
 import { useData } from '@/context/DataContext';
 import { Question, QuestionTestType } from '@/lib/types';
-import { CheckCircle2, XCircle, ArrowRight, ArrowLeft, Send, Award, HelpCircle, Check, Sparkles, TrendingUp } from 'lucide-react';
+import {
+  CheckCircle2,
+  XCircle,
+  ArrowRight,
+  ArrowLeft,
+  Send,
+  Award,
+  HelpCircle,
+  Check,
+  TrendingUp,
+} from 'lucide-react';
 
 interface EvaluationQuizProps {
   lessonId: string;
@@ -14,16 +24,24 @@ interface EvaluationQuizProps {
   onSuccess?: () => void;
 }
 
-export default function EvaluationQuiz({ lessonId, lessonTitle, testType, onSuccess }: EvaluationQuizProps) {
+export default function EvaluationQuiz({
+  lessonId,
+  lessonTitle,
+  testType,
+  onSuccess,
+}: EvaluationQuizProps) {
   const { user } = useAuth();
   const {
     getQuestionsForLesson,
     submitPreTest,
     submitPostTest,
-    getStudentResultForLesson
+    getStudentResultForLesson,
   } = useData();
 
-  const questions: Question[] = getQuestionsForLesson(lessonId, testType);
+  const questionsRaw: Question[] = getQuestionsForLesson(lessonId, testType);
+  const questions: Question[] = [...questionsRaw].sort(
+    (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)
+  );
   const existingResult = user ? getStudentResultForLesson(user.id, lessonId) : undefined;
 
   const isPreTest = testType === 'PRE_TEST';
@@ -47,8 +65,25 @@ export default function EvaluationQuiz({ lessonId, lessonTitle, testType, onSucc
       : null
   );
 
-  const currentQ = questions[currentIndex];
+  useEffect(() => {
+    if (alreadySubmitted) {
+      setIsSubmitted(true);
+      setScoreData({
+        score: isPreTest ? existingResult?.preTestScore ?? 0 : existingResult?.postTestScore ?? 0,
+        nGain: isPreTest ? undefined : existingResult?.nGain,
+      });
+    }
+  }, [
+    alreadySubmitted,
+    isPreTest,
+    existingResult?.preTestScore,
+    existingResult?.postTestScore,
+    existingResult?.nGain,
+  ]);
+
   const total = questions.length;
+  const safeIndex = total > 0 ? Math.min(currentIndex, total - 1) : 0;
+  const currentQ = questions[safeIndex];
   const answeredCount = Object.keys(selectedAnswers).length;
 
   const handleSelectOption = (questionId: string, optionLetter: string) => {
@@ -82,7 +117,7 @@ export default function EvaluationQuiz({ lessonId, lessonTitle, testType, onSucc
       setScoreData({ score: res.score, nGain: res.nGain });
       setIsSubmitted(true);
 
-      if (res.score >= 70) {
+      if (res.score >= 60) {
         confetti({
           particleCount: 90,
           spread: 70,
@@ -96,8 +131,13 @@ export default function EvaluationQuiz({ lessonId, lessonTitle, testType, onSucc
 
   if (!currentQ && total === 0) {
     return (
-      <div className="bg-cream-card border-2 border-teal p-8 text-center font-mono">
-        <p>Soal {isPreTest ? 'Pre-test' : 'Post-test'} untuk modul ini belum dimuat dari database.</p>
+      <div className="bg-cream-card border-2 border-teal p-8 text-center font-mono text-xs space-y-1">
+        <p className="font-bold">
+          Soal {isPreTest ? 'Tes Diagnostik (Pre-Test)' : 'Tes Evaluasi (Post-Test)'} untuk modul ini belum tersedia.
+        </p>
+        <p className="opacity-75">
+          Guru dapat menambahkan soal melalui panel Kelola Bank Soal di atas.
+        </p>
       </div>
     );
   }
@@ -109,24 +149,24 @@ export default function EvaluationQuiz({ lessonId, lessonTitle, testType, onSucc
         <div>
           <span
             className={`text-[10px] font-mono uppercase px-2 py-0.5 font-bold tracking-wider inline-block mb-1 border ${
-              isPreTest ? 'bg-pink text-charcoal-900 border-charcoal-900' : 'bg-cream text-charcoal-900 border-charcoal-900'
+              isPreTest
+                ? 'bg-pink text-charcoal-900 border-charcoal-900'
+                : 'bg-cream text-charcoal-900 border-charcoal-900'
             }`}
           >
-            {isPreTest ? 'Asesmen Awal (Pre-test Diagnostik)' : 'Asesmen Akhir (Post-test HOTS)'}
+            {isPreTest ? 'Tes Awal (Diagnostik)' : 'Tes Akhir (Formatif / Sumatif)'}
           </span>
-          <h3 className="text-lg font-mono font-bold leading-tight">
-            {lessonTitle}
-          </h3>
+          <h3 className="text-lg font-mono font-bold leading-tight">{lessonTitle}</h3>
           <p className="text-xs text-cream/90 font-mono mt-0.5">
             {isPreTest
-              ? 'Tujuan: Mendiagnosis pemahaman awal & mendeteksi potensi miskonsepsi.'
-              : 'Tujuan: Mengukur pencapaian Higher-Order Thinking Skills (HOTS) & N-Gain.'}
+              ? 'Memetakan pengetahuan prasyarat (Skor < 80 diarahkan ke penguatan prasyarat).'
+              : 'Mengukur ketercapaian tujuan belajar (Skor ≥ 60 tuntas; < 60 ulangi materi).'}
           </p>
         </div>
 
         <div className="flex items-center gap-2 font-mono text-xs">
           <span className="bg-teal-dark border border-teal-light px-3 py-1 font-bold">
-            Soal {currentIndex + 1} dari {total}
+            Soal {safeIndex + 1} dari {total}
           </span>
           <span className="bg-cream text-charcoal-900 px-3 py-1 font-bold border border-charcoal-900">
             Terjawab: {answeredCount}/{total}
@@ -134,22 +174,22 @@ export default function EvaluationQuiz({ lessonId, lessonTitle, testType, onSucc
         </div>
       </div>
 
-      {/* Interactive Question Grid Palette (Learning Platform Standard) */}
+      {/* Interactive Question Grid Palette */}
       <div className="bg-cream-dark/50 border-b-2 border-teal-dark p-3.5 flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
         <span className="font-bold text-charcoal-700 uppercase flex items-center gap-1.5">
           <span className="w-2 h-2 bg-pink inline-block border border-charcoal-900" />
-          Nomor Soal:
+          Nomor Soal ({total} Soal):
         </span>
         <div className="flex flex-wrap gap-1.5">
           {questions.map((q, idx) => {
             const isAnswered = !!selectedAnswers[q.id];
-            const isActive = idx === currentIndex;
+            const isActive = idx === safeIndex;
             return (
               <button
                 key={q.id}
                 type="button"
                 onClick={() => setCurrentIndex(idx)}
-                className={`w-7 h-7 font-bold border flex items-center justify-center transition-all ${
+                className={`w-7 h-7 font-bold border flex items-center justify-center transition-all cursor-pointer ${
                   isActive
                     ? 'bg-pink text-charcoal-900 border-charcoal-900 shadow-brutal-teal-sm font-extrabold'
                     : isAnswered
@@ -167,14 +207,14 @@ export default function EvaluationQuiz({ lessonId, lessonTitle, testType, onSucc
 
       {/* Main Assessment Body */}
       <div className="p-6 sm:p-8 space-y-6">
-        {/* Score & N-Gain Banner when submitted */}
+        {/* Score & Criteria Feedback Banner when submitted */}
         {isSubmitted && scoreData && (
           <div className="bg-cream border-2 border-teal-dark p-5 space-y-3 shadow-brutal-teal-sm">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-teal/30 pb-3">
               <div className="flex items-center gap-2">
                 <Award className="w-5 h-5 text-teal" />
                 <span className="font-mono text-sm font-bold uppercase text-charcoal-900">
-                  Hasil {isPreTest ? 'Pre-Test' : 'Post-Test'} Anda:
+                  Hasil {isPreTest ? 'Tes Diagnostik' : 'Tes Evaluasi'} Anda:
                 </span>
               </div>
               <div className="flex items-center gap-3">
@@ -192,15 +232,32 @@ export default function EvaluationQuiz({ lessonId, lessonTitle, testType, onSucc
 
             <p className="text-xs font-mono text-charcoal-700 leading-relaxed">
               {isPreTest ? (
+                scoreData.score >= 80 ? (
+                  <>
+                    ✅ <strong>Kategori Sangat Baik (Skor ≥ 80):</strong> Pengetahuan prasyarat
+                    terpenuhi. Silakan lanjut ke tab <strong>Apersepsi</strong> dan{' '}
+                    <strong>Materi</strong>!
+                  </>
+                ) : (
+                  <>
+                    ⚠️ <strong>Perlu Penguatan Prasyarat (Skor &lt; 80):</strong> Disarankan
+                    mengulang materi prasyarat dasar sebelum melanjutkan ke eksplorasi materi inti.
+                  </>
+                )
+              ) : scoreData.score >= 80 ? (
                 <>
-                  ✅ <strong>Pre-test berhasil disimpan ke database.</strong> Tahapan{' '}
-                  <span className="text-teal-dark font-bold">Orientasi Masalah & Eksplorasi (PBL)</span> kini telah
-                  terbuka. Silakan amati pembahasan kunci di bawah untuk meluruskan konsepsi awal!
+                  🎉 <strong>Kategori Sangat Baik (80–100):</strong> Anda tuntas! Silakan lanjut ke{' '}
+                  <strong>KB berikutnya / Asesmen Sumatif</strong>.
+                </>
+              ) : scoreData.score >= 60 ? (
+                <>
+                  ✅ <strong>Kategori Baik (60–79):</strong> Memenuhi batas ketuntasan. Silakan
+                  lanjut ke <strong>KB berikutnya / Asesmen Sumatif</strong>.
                 </>
               ) : (
                 <>
-                  🎉 <strong>Post-test tuntas!</strong> Kunci jawaban dan pembahasan HOTS langsung ditampilkan di bawah.
-                  Silakan lanjutkan ke <strong>Jurnal Refleksi Metakognitif</strong> untuk menyelesaikan pertemuan ini.
+                  🔄 <strong>Perlu Pengulangan (Skor &lt; 60):</strong> Silakan pelajari ulang tab{' '}
+                  <strong>Materi</strong> pada kegiatan belajar ini untuk memperkuat pemahaman.
                 </>
               )}
             </p>
@@ -211,7 +268,7 @@ export default function EvaluationQuiz({ lessonId, lessonTitle, testType, onSucc
         <div className="space-y-3">
           <div className="flex items-center gap-2">
             <span className="font-mono text-xs font-bold text-white bg-charcoal-900 px-2 py-0.5">
-              Nomor {currentIndex + 1}
+              Nomor {safeIndex + 1}
             </span>
             {currentQ.category && (
               <span className="font-mono text-[10px] font-bold text-teal-dark bg-teal-soft border border-teal px-2 py-0.5 uppercase">
@@ -221,12 +278,14 @@ export default function EvaluationQuiz({ lessonId, lessonTitle, testType, onSucc
             {isSubmitted && (
               <span
                 className={`font-mono text-[10px] font-bold px-2 py-0.5 border ${
-                  selectedAnswers[currentQ.id]?.trim().toUpperCase() === currentQ.correctAnswer.trim().toUpperCase()
+                  selectedAnswers[currentQ.id]?.trim().toUpperCase() ===
+                  currentQ.correctAnswer.trim().toUpperCase()
                     ? 'bg-emerald-100 text-emerald-800 border-emerald-600'
                     : 'bg-rose-100 text-rose-800 border-rose-600'
                 }`}
               >
-                {selectedAnswers[currentQ.id]?.trim().toUpperCase() === currentQ.correctAnswer.trim().toUpperCase()
+                {selectedAnswers[currentQ.id]?.trim().toUpperCase() ===
+                currentQ.correctAnswer.trim().toUpperCase()
                   ? 'Benar (+)'
                   : 'Kurang Tepat (-)'}
               </span>
@@ -238,13 +297,14 @@ export default function EvaluationQuiz({ lessonId, lessonTitle, testType, onSucc
           </h4>
         </div>
 
-        {/* Options List */}
+        {/* Options List (Mendukung A-E) */}
         <div className="space-y-3">
           {currentQ.options && currentQ.options.length > 0 ? (
             currentQ.options.map((opt, oIdx) => {
               const optionLetter = opt.trim().substring(0, 1).toUpperCase();
               const isSelected = selectedAnswers[currentQ.id]?.toUpperCase() === optionLetter;
-              const isCorrect = isSubmitted && optionLetter === currentQ.correctAnswer.trim().toUpperCase();
+              const isCorrect =
+                isSubmitted && optionLetter === currentQ.correctAnswer.trim().toUpperCase();
               const isWrongSelected = isSubmitted && isSelected && !isCorrect;
 
               let optionStyle =
@@ -276,15 +336,19 @@ export default function EvaluationQuiz({ lessonId, lessonTitle, testType, onSucc
                   >
                     {optionLetter}
                   </span>
-                  <span className="flex-1 leading-relaxed">{opt.replace(/^[A-D]\.\s*/, '')}</span>
+                  <span className="flex-1 leading-relaxed">{opt.replace(/^[A-E]\.\s*/, '')}</span>
                   {isCorrect && <Check className="w-4 h-4 text-emerald-700 shrink-0 self-center" />}
-                  {isWrongSelected && <XCircle className="w-4 h-4 text-rose-600 shrink-0 self-center" />}
+                  {isWrongSelected && (
+                    <XCircle className="w-4 h-4 text-rose-600 shrink-0 self-center" />
+                  )}
                 </button>
               );
             })
           ) : (
             <div className="space-y-2">
-              <label className="text-xs font-mono font-bold text-charcoal-800">Jawaban Esai / Analisis Siswa:</label>
+              <label className="text-xs font-mono font-bold text-charcoal-800">
+                Jawaban Esai / Analisis Siswa:
+              </label>
               <textarea
                 disabled={isSubmitted}
                 value={selectedAnswers[currentQ.id] || ''}
@@ -297,12 +361,12 @@ export default function EvaluationQuiz({ lessonId, lessonTitle, testType, onSucc
           )}
         </div>
 
-        {/* Kunci Jawaban & Pembahasan Lengkap (Muncul langsung setelah submit sesuai PRD) */}
+        {/* Kunci Jawaban & Pembahasan Lengkap */}
         {isSubmitted && currentQ.explanation && (
           <div className="bg-cream-card border-2 border-teal-dark p-4.5 space-y-2 border-l-4 border-l-teal">
             <div className="flex items-center gap-1.5 text-teal-dark font-mono text-xs font-extrabold uppercase">
               <HelpCircle className="w-4 h-4 text-teal" />
-              <span>Kunci Jawaban & Pembahasan Pedagogis:</span>
+              <span>Kunci Jawaban &amp; Pembahasan Pedagogis:</span>
             </div>
             <p className="text-xs text-charcoal-800 font-sans leading-relaxed whitespace-pre-line">
               <strong>Kunci: {currentQ.correctAnswer}</strong> — {currentQ.explanation}
@@ -315,18 +379,18 @@ export default function EvaluationQuiz({ lessonId, lessonTitle, testType, onSucc
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={currentIndex === 0}
+              disabled={safeIndex === 0}
               onClick={() => setCurrentIndex((p) => Math.max(0, p - 1))}
-              className="bg-cream border-2 border-charcoal-900 text-charcoal-900 px-3.5 py-2 text-xs font-mono font-bold hover:bg-cream-dark disabled:opacity-40 flex items-center gap-1"
+              className="bg-cream border-2 border-charcoal-900 text-charcoal-900 px-3.5 py-2 text-xs font-mono font-bold hover:bg-cream-dark disabled:opacity-40 flex items-center gap-1 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Sebelumnya
             </button>
 
             <button
               type="button"
-              disabled={currentIndex === total - 1}
+              disabled={safeIndex === total - 1}
               onClick={() => setCurrentIndex((p) => Math.min(total - 1, p + 1))}
-              className="bg-cream border-2 border-charcoal-900 text-charcoal-900 px-3.5 py-2 text-xs font-mono font-bold hover:bg-cream-dark disabled:opacity-40 flex items-center gap-1"
+              className="bg-cream border-2 border-charcoal-900 text-charcoal-900 px-3.5 py-2 text-xs font-mono font-bold hover:bg-cream-dark disabled:opacity-40 flex items-center gap-1 cursor-pointer"
             >
               Selanjutnya <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -340,7 +404,7 @@ export default function EvaluationQuiz({ lessonId, lessonTitle, testType, onSucc
                 className="kinetix-btn-primary text-xs py-2 px-5 flex items-center gap-1.5 shadow-brutal-dark"
               >
                 <Send className="w-3.5 h-3.5" />
-                Kirim Jawaban {isPreTest ? 'Pre-Test' : 'Post-Test'}
+                Kirim Jawaban {isPreTest ? 'Tes Diagnostik' : 'Tes Evaluasi'}
               </button>
             ) : (
               <div className="flex items-center gap-2">

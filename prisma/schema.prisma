@@ -36,6 +36,7 @@ model Lesson {
   objectives        String   // JSON array of strings
   pblProblem        String?  // Orientasi Masalah PBL
   content           String   // JSON structured content blocks
+  tabs              String?  // JSON array of LessonTab (Material, Discussion, Evaluation, Custom)
   hasSimulation     Boolean  @default(true)
   simulationType    String   @default("COLLISION_THEORY") // "COLLISION_THEORY" | "FACTORS_REACTION" | "ACTIVATION_ENERGY" | "RATE_LAW" | "INDUSTRIAL_KINETICS" | "CONCENTRATION_TIME"
   reflectionPrompts String?  // JSON array of reflection questions
@@ -83,6 +84,8 @@ model StudentResult {
   postTestScore     Float?   @default(0)
   nGain             Float?   @default(0) // (Post - Pre) / (100 - Pre)
   score             Float    @default(0) // General score for backward compatibility (Post score)
+  teacherScore      Float?   // Nilai manual / tugas / esai dari guru (0 - 100)
+  teacherFeedback   String?  // Catatan evaluasi dari guru
   preAnswers        String?  // JSON map { questionId: selectedOption }
   postAnswers       String?  // JSON map { questionId: selectedOption }
   mcAnswers         String?  // Backward compatibility
