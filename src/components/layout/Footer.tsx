@@ -103,6 +103,14 @@ export default function Footer() {
                   Portal Guru &amp; Editor Modul
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/glosarium"
+                  className="text-[#FCF9EC]/80 hover:text-[#C9B5E0] hover:opacity-100 transition-colors"
+                >
+                  Glosarium
+                </Link>
+              </li>
             </ul>
           </div>
         </div>

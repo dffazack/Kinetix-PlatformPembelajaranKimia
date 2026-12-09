@@ -3,7 +3,19 @@
 import React, { useState } from 'react';
 import { useData } from '@/context/DataContext';
 import { StudentResult } from '@/lib/types';
-import { Download, Search, Filter, Eye, Award, CheckCircle2, XCircle, FileSpreadsheet, X, TrendingUp, Brain, PenLine, MessageSquare, Save } from 'lucide-react';
+import {
+  Search,
+  Filter,
+  Eye,
+  Award,
+  CheckCircle2,
+  FileSpreadsheet,
+  X,
+  TrendingUp,
+  Brain,
+  PenLine,
+  Save,
+} from 'lucide-react';
 
 export default function GradeRecapTable() {
   const { results, lessons, submitTeacherGrade } = useData();
@@ -40,10 +52,10 @@ export default function GradeRecapTable() {
     setViewingResult((prev) =>
       prev
         ? {
-            ...prev,
-            teacherScore: parsedScore === null || Number.isNaN(parsedScore) ? undefined : parsedScore,
-            teacherFeedback: teacherFeedbackInput.trim() || undefined,
-          }
+          ...prev,
+          teacherScore: parsedScore === null || Number.isNaN(parsedScore) ? undefined : parsedScore,
+          teacherFeedback: teacherFeedbackInput.trim() || undefined,
+        }
         : null
     );
     setIsSavingGrade(false);
@@ -67,23 +79,38 @@ export default function GradeRecapTable() {
       : 0;
   const avgPost =
     totalSubmissions > 0
-      ? Math.round(filtered.reduce((acc, curr) => acc + (curr.postTestScore || curr.score || 0), 0) / totalSubmissions)
+      ? Math.round(
+        filtered.reduce((acc, curr) => acc + (curr.postTestScore || curr.score || 0), 0) /
+        totalSubmissions
+      )
       : 0;
   const avgNGain =
     totalSubmissions > 0
       ? Math.round(
-          (filtered.reduce((acc, curr) => acc + (curr.nGain || 0), 0) / totalSubmissions) * 100
-        ) / 100
+        (filtered.reduce((acc, curr) => acc + (curr.nGain || 0), 0) / totalSubmissions) * 100
+      ) / 100
       : 0;
   const passingCount = filtered.filter((r) => (r.postTestScore || r.score) >= 75).length;
   const passingRate = totalSubmissions > 0 ? Math.round((passingCount / totalSubmissions) * 100) : 0;
 
   // Export to CSV
   const handleExportCSV = () => {
-    const headers = ['Nama Siswa', 'Email', 'Modul (Pertemuan)', 'Skor Pre-Test', 'Skor Post-Test', 'N-Gain', 'Nilai Guru', 'Catatan Guru', 'Refleksi Terisi', 'Tanggal'];
+    const headers = [
+      'Nama Siswa',
+      'Email',
+      'Modul (Pertemuan)',
+      'Skor Pre-Test',
+      'Skor Post-Test',
+      'N-Gain',
+      'Nilai Guru',
+      'Catatan Guru',
+      'Refleksi Terisi',
+      'Tanggal',
+    ];
     const rows = filtered.map((r) => {
       const lesson = lessons.find((l) => l.id === r.lessonId);
-      const hasReflection = r.reflectionAnswers && Object.keys(r.reflectionAnswers).length > 0 ? 'Ya' : 'Belum';
+      const hasReflection =
+        r.reflectionAnswers && Object.keys(r.reflectionAnswers).length > 0 ? 'Ya' : 'Belum';
       return [
         `"${r.studentName}"`,
         `"${r.studentEmail}"`,
@@ -98,11 +125,16 @@ export default function GradeRecapTable() {
       ];
     });
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const csvContent =
+      'data:text/csv;charset=utf-8,' +
+      [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `rekap_kinetix_pbl_${selectedKb}_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      'download',
+      `rekap_kinetix_pbl_${selectedKb}_${new Date().toISOString().slice(0, 10)}.csv`
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -110,8 +142,8 @@ export default function GradeRecapTable() {
 
   return (
     <div className="space-y-6">
-      {/* 4 Metric Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      {/* 4 Metric Summary Cards (1 kolom HP, 2 kolom Tablet, 4 kolom Laptop) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-cream-card border-2 border-charcoal-900 p-4 kinetix-shadow-sm">
           <div className="text-[10px] font-mono uppercase text-charcoal-500">Total Evaluasi Masuk</div>
           <div className="text-3xl font-mono font-extrabold text-charcoal-900">{totalSubmissions}</div>
@@ -119,15 +151,21 @@ export default function GradeRecapTable() {
         </div>
 
         <div className="bg-cream-card border-2 border-teal p-4 kinetix-shadow-sm">
-          <div className="text-[10px] font-mono uppercase text-charcoal-600 font-bold">Rata-Rata Pre-Test</div>
+          <div className="text-[10px] font-mono uppercase text-charcoal-600 font-bold">
+            Rata-Rata Pre-Test
+          </div>
           <div className="text-3xl font-mono font-extrabold text-charcoal-800">{avgPre}%</div>
           <div className="text-[11px] font-mono text-charcoal-600 mt-1">Diagnostik Awal</div>
         </div>
 
         <div className="bg-teal/15 border-2 border-teal p-4 kinetix-shadow-sm">
-          <div className="text-[10px] font-mono uppercase text-teal-dark font-bold">Rata-Rata Post-Test</div>
+          <div className="text-[10px] font-mono uppercase text-teal-dark font-bold">
+            Rata-Rata Post-Test
+          </div>
           <div className="text-3xl font-mono font-extrabold text-teal-deep">{avgPost}%</div>
-          <div className="text-[11px] font-mono text-teal-dark mt-1">Ketuntasan KKM: {passingRate}%</div>
+          <div className="text-[11px] font-mono text-teal-dark mt-1">
+            Ketuntasan KKM: {passingRate}%
+          </div>
         </div>
 
         <div className="bg-pink/20 border-2 border-pink p-4 kinetix-shadow-sm">
@@ -136,21 +174,25 @@ export default function GradeRecapTable() {
             Rata-Rata N-Gain Score
           </div>
           <div className="text-3xl font-mono font-extrabold text-pink-hover">{avgNGain}</div>
-          <div className="text-[11px] font-mono text-charcoal-700 mt-1">Efektivitas Pembelajaran PBL</div>
+          <div className="text-[11px] font-mono text-charcoal-700 mt-1">
+            Efektivitas Pembelajaran PBL
+          </div>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-cream-card border-2 border-teal-dark p-4 flex flex-wrap items-center justify-between gap-4 kinetix-shadow-sm">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="bg-cream-card border-2 border-teal-dark p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 kinetix-shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 w-full md:w-auto">
           {/* KB Filter */}
-          <div className="flex items-center gap-1.5 font-mono text-xs">
-            <Filter className="w-4 h-4 text-teal" />
-            <span className="font-bold text-charcoal-800">Filter Pertemuan:</span>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 font-mono text-xs w-full sm:w-auto">
+            <div className="flex items-center gap-1.5">
+              <Filter className="w-4 h-4 text-teal shrink-0" />
+              <span className="font-bold text-charcoal-800">Filter Pertemuan:</span>
+            </div>
             <select
               value={selectedKb}
               onChange={(e) => setSelectedKb(e.target.value)}
-              className="bg-cream border-2 border-teal px-2.5 py-1.5 font-mono text-xs font-bold text-teal-deep focus:outline-none"
+              className="bg-cream border-2 border-teal px-2.5 py-1.5 font-mono text-xs font-bold text-teal-deep focus:outline-none w-full sm:w-auto"
             >
               <option value="all">Semua Pertemuan (KB 1 - KB 5)</option>
               {lessons.map((l) => (
@@ -162,14 +204,14 @@ export default function GradeRecapTable() {
           </div>
 
           {/* Search Box */}
-          <div className="relative">
+          <div className="relative w-full sm:w-60">
             <Search className="w-3.5 h-3.5 text-charcoal-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Cari nama atau email siswa..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-cream border-2 border-charcoal-900 pl-8 pr-3 py-1.5 text-xs font-sans text-charcoal-900 placeholder:text-charcoal-400 focus:outline-none focus:border-teal w-60"
+              className="bg-cream border-2 border-charcoal-900 pl-8 pr-3 py-1.5 text-xs font-sans text-charcoal-900 placeholder:text-charcoal-400 focus:outline-none focus:border-teal w-full"
             />
           </div>
         </div>
@@ -178,7 +220,7 @@ export default function GradeRecapTable() {
         <button
           type="button"
           onClick={handleExportCSV}
-          className="kinetix-btn-secondary text-xs py-1.5 px-3.5 flex items-center gap-1.5 font-bold"
+          className="kinetix-btn-secondary text-xs py-1.5 px-3.5 flex items-center justify-center gap-1.5 font-bold w-full sm:w-auto shrink-0"
         >
           <FileSpreadsheet className="w-4 h-4 text-teal" />
           <span>Ekspor Rekap (CSV)</span>
@@ -214,14 +256,18 @@ export default function GradeRecapTable() {
                 const lesson = lessons.find((l) => l.id === item.lessonId);
                 const post = item.postTestScore ?? item.score;
                 const pre = item.preTestScore ?? 0;
-                const hasReflect = item.reflectionAnswers && Object.keys(item.reflectionAnswers).length > 0;
-                const hasEssay = item.paragraphAnswers && Object.keys(item.paragraphAnswers).length > 0;
+                const hasReflect =
+                  item.reflectionAnswers && Object.keys(item.reflectionAnswers).length > 0;
+                const hasEssay =
+                  item.paragraphAnswers && Object.keys(item.paragraphAnswers).length > 0;
 
                 return (
                   <tr key={item.id} className="hover:bg-cream/60 transition-colors">
                     <td className="p-3">
                       <div className="font-bold text-charcoal-900">{item.studentName}</div>
-                      <div className="text-[11px] font-mono text-charcoal-500">{item.studentEmail}</div>
+                      <div className="text-[11px] font-mono text-charcoal-500">
+                        {item.studentEmail}
+                      </div>
                     </td>
 
                     <td className="p-3">
@@ -236,11 +282,10 @@ export default function GradeRecapTable() {
 
                     <td className="p-3 text-center font-mono font-bold">
                       <span
-                        className={`px-2 py-0.5 border ${
-                          post >= 75
+                        className={`px-2 py-0.5 border ${post >= 75
                             ? 'bg-emerald-100 text-emerald-800 border-emerald-600'
                             : 'bg-rose-100 text-rose-800 border-rose-600'
-                        }`}
+                          }`}
                       >
                         {post}%
                       </span>
@@ -312,35 +357,41 @@ export default function GradeRecapTable() {
       {/* DETAIL MODAL: Showing Pre/Post Answers + Metacognitive Reflections */}
       {viewingResult && (
         <div className="fixed inset-0 bg-charcoal-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-cream-card border-3 border-charcoal-900 max-w-2xl w-full max-h-[90vh] overflow-y-auto kinetix-shadow space-y-6 p-6">
-            <div className="flex items-center justify-between border-b-2 border-charcoal-900 pb-3">
+          <div className="bg-cream-card border-3 border-charcoal-900 max-w-2xl w-full max-h-[90vh] overflow-y-auto kinetix-shadow space-y-6 p-4 sm:p-6">
+            <div className="flex items-start justify-between gap-2 border-b-2 border-charcoal-900 pb-3">
               <div>
                 <span className="font-mono text-xs font-bold bg-teal text-white px-2 py-0.5 uppercase">
                   Rapor Pembelajaran Siswa
                 </span>
-                <h3 className="text-xl font-bold font-mono text-charcoal-900 mt-1">
+                <h3 className="text-lg sm:text-xl font-bold font-mono text-charcoal-900 mt-1">
                   {viewingResult.studentName}
                 </h3>
-                <p className="text-xs font-mono text-charcoal-600">{viewingResult.studentEmail}</p>
+                <p className="text-xs font-mono text-charcoal-600 break-all">
+                  {viewingResult.studentEmail}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setViewingResult(null)}
-                className="bg-cream border-2 border-charcoal-900 p-1.5 hover:bg-pink transition-colors"
+                className="bg-cream border-2 border-charcoal-900 p-1.5 hover:bg-pink transition-colors shrink-0"
               >
                 <X className="w-5 h-5 text-charcoal-900" />
               </button>
             </div>
 
-            {/* Scores summary */}
-            <div className="grid grid-cols-3 gap-3 font-mono text-xs">
+            {/* Scores summary (1 kolom di HP, 3 kolom di Tablet/Laptop) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs">
               <div className="bg-cream border border-charcoal-900 p-3 text-center">
                 <span className="text-charcoal-600 block text-[10px]">SKOR PRE-TEST</span>
-                <span className="text-xl font-bold text-charcoal-900">{viewingResult.preTestScore}%</span>
+                <span className="text-xl font-bold text-charcoal-900">
+                  {viewingResult.preTestScore}%
+                </span>
               </div>
               <div className="bg-teal text-white border border-teal-deep p-3 text-center">
                 <span className="text-cream/80 block text-[10px]">SKOR POST-TEST</span>
-                <span className="text-xl font-bold">{viewingResult.postTestScore ?? viewingResult.score}%</span>
+                <span className="text-xl font-bold">
+                  {viewingResult.postTestScore ?? viewingResult.score}%
+                </span>
               </div>
               <div className="bg-pink text-charcoal-900 border border-charcoal-900 p-3 text-center">
                 <span className="text-charcoal-800 block text-[10px]">N-GAIN SCORE</span>
@@ -355,28 +406,34 @@ export default function GradeRecapTable() {
                 <span>Jawaban Soal Essay Terbuka Siswa:</span>
               </div>
 
-              {viewingResult.paragraphAnswers && Object.keys(viewingResult.paragraphAnswers).length > 0 ? (() => {
-                const lessonForModal = lessons.find((l) => l.id === viewingResult.lessonId);
-                return (
-                  <div className="space-y-2.5">
-                    {Object.entries(viewingResult.paragraphAnswers).map(([bId, ans], i) => {
-                      const block = lessonForModal?.contentBlocks.find((b) => b.id === bId);
-                      return (
-                        <div key={bId} className="bg-cream border border-pink/60 p-3 text-xs space-y-2">
-                          {block && (
-                            <span className="font-mono font-bold text-charcoal-900 block">
-                              Soal Essay {i + 1}: {block.content}
-                            </span>
-                          )}
-                          <p className="font-sans text-charcoal-800 italic leading-relaxed border-l-2 border-pink-hover pl-2">
-                            &quot;{ans}&quot;
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                );
-              })() : (
+              {viewingResult.paragraphAnswers &&
+                Object.keys(viewingResult.paragraphAnswers).length > 0 ? (
+                (() => {
+                  const lessonForModal = lessons.find((l) => l.id === viewingResult.lessonId);
+                  return (
+                    <div className="space-y-2.5">
+                      {Object.entries(viewingResult.paragraphAnswers).map(([bId, ans], i) => {
+                        const block = lessonForModal?.contentBlocks.find((b) => b.id === bId);
+                        return (
+                          <div
+                            key={bId}
+                            className="bg-cream border border-pink/60 p-3 text-xs space-y-2"
+                          >
+                            {block && (
+                              <span className="font-mono font-bold text-charcoal-900 block">
+                                Soal Essay {i + 1}: {block.content}
+                              </span>
+                            )}
+                            <p className="font-sans text-charcoal-800 italic leading-relaxed border-l-2 border-pink-hover pl-2">
+                              &quot;{ans}&quot;
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()
+              ) : (
                 <p className="text-xs font-mono text-charcoal-500 italic">
                   Siswa belum mengirimkan jawaban soal essay paragraf untuk modul ini.
                 </p>
@@ -390,7 +447,8 @@ export default function GradeRecapTable() {
                 <span>Respons Jurnal Refleksi Metakognitif Siswa:</span>
               </div>
 
-              {viewingResult.reflectionAnswers && Object.keys(viewingResult.reflectionAnswers).length > 0 ? (
+              {viewingResult.reflectionAnswers &&
+                Object.keys(viewingResult.reflectionAnswers).length > 0 ? (
                 <div className="space-y-2.5">
                   {Object.entries(viewingResult.reflectionAnswers).map(([k, ans]) => (
                     <div key={k} className="bg-cream border border-teal-dark p-3 text-xs space-y-1">
@@ -411,8 +469,11 @@ export default function GradeRecapTable() {
             </div>
 
             {/* Teacher Manual Grading & Feedback Form */}
-            <form onSubmit={handleSaveTeacherGrade} className="bg-cream border-2 border-teal-dark p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-charcoal-300 pb-1.5">
+            <form
+              onSubmit={handleSaveTeacherGrade}
+              className="bg-cream border-2 border-teal-dark p-4 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-charcoal-300 pb-1.5">
                 <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-charcoal-900">
                   <Award className="w-4 h-4 text-teal" />
                   <span>Penilaian &amp; Catatan Guru (Esai / Aktivitas KB)</span>
@@ -468,7 +529,7 @@ export default function GradeRecapTable() {
                 <button
                   type="submit"
                   disabled={isSavingGrade}
-                  className="kinetix-btn-primary text-xs py-2 px-4 disabled:opacity-60"
+                  className="kinetix-btn-primary text-xs py-2 px-4 disabled:opacity-60 w-full sm:w-auto justify-center"
                 >
                   <Save className="w-3.5 h-3.5" />
                   {isSavingGrade ? 'Menyimpan...' : 'Simpan Penilaian'}
@@ -480,7 +541,7 @@ export default function GradeRecapTable() {
               <button
                 type="button"
                 onClick={() => setViewingResult(null)}
-                className="kinetix-btn-secondary text-xs py-2 px-5"
+                className="kinetix-btn-secondary text-xs py-2 px-5 w-full sm:w-auto justify-center"
               >
                 Tutup Jendela
               </button>
